@@ -84,6 +84,54 @@ h1{font-size:26px;font-weight:800}
 .pb.on{background:#ffc53d;color:#000}
 .pb:active{filter:brightness(.8)}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
+/* sideways */
+@media (orientation:landscape) and (max-height:560px){
+ #app,#pens,#ext,#goal,#list{padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ h1{font-size:22px}
+ .pill{height:40px}
+ .sw{min-height:40px;font-size:14px}
+ #app{display:grid;gap:8px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto}
+ #app>:nth-child(1){grid-area:1/1}
+ #app>:nth-child(2){grid-area:2/1;padding:8px 12px;border-radius:16px}
+ #app>:nth-child(3){grid-area:1/2/5/3}
+ #app>:nth-child(4){grid-area:1/3/5/4}
+ #app>:nth-child(5){grid-area:3/1}
+ #app>:nth-child(6){grid-area:4/1;height:auto;min-height:0}
+ #app>:nth-child(7){grid-area:5/1/6/4}
+ #app>.row:first-child h1{display:none}
+ #app>.row:first-child .sw{width:100%;justify-content:space-between;padding:0 4px}
+ .sw i{flex:none}
+ #title{font-size:19px}
+ .bar{margin-top:6px}
+ .big{font-size:34px}
+ .per{font-size:28px;padding:0}
+ #pens:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr)}
+ #pens>:nth-child(1){grid-area:1/1}
+ #pens>:nth-child(2){grid-area:2/1;padding:0}
+ #pens>:nth-child(3){grid-area:3/1;align-content:start;border:0;padding:4px 0 0}
+ #penlist{grid-area:1/2/4/3;padding:0}
+ #goal:not([hidden]){display:grid;gap:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+ #goal>:nth-child(1){grid-area:1/1/2/3}
+ #goal>:nth-child(2){grid-area:2/1}
+ #goal>:nth-child(3){grid-area:3/1/5/2;align-content:stretch;border:0;padding:0}
+ #goal>:nth-child(4){grid-area:2/2}
+ .kind{height:72px}
+ #goal>:nth-child(5){grid-area:3/2}
+ #goal>:nth-child(6){grid-area:4/2}
+ .slot{height:72px;font-size:26px}
+ .kind{font-size:14px}
+ #gkeys .key{height:auto;min-height:44px}
+ #pens .key{height:48px}
+ #saygoal{font-size:32px}
+ #extlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-content:start}
+ .eb{min-height:52px;margin:0}
+ #extlist .lbl{grid-column:1/-1;padding:6px 2px 0}
+ #songs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-content:start}
+ .song{padding:10px 4px}
+ #load{justify-content:safe center;gap:10px;padding:16px max(32px,env(safe-area-inset-left));overflow-y:auto}
+ #load .pick{padding:16px}
+ #swap{margin-bottom:0!important}
+}
 </style>
 </head>
 <body>
@@ -128,7 +176,6 @@ async function openDB() {
 }
 const get = k => req(db.transaction("f").objectStore("f").get(k));
 
-// Pack: "RINKAUX1", 4 byte little endian JSON length, JSON, then the audio back to back.
 const KEY_RE = /[#&]k=([A-Za-z0-9_-]{43})/;
 const keyOf = s => (KEY_RE.exec(s) || [])[1];
 // The #k= stays in the address on purpose: Add to Home Screen saves it with the icon.
@@ -140,43 +187,50 @@ async function getPart(name) {
     catch (e) { if (i === 2) throw Error("Lost the connection. Tap to try again."); await new Promise(s => setTimeout(s, 1500)); }
   }
 }
+const ckey = x => x.file ? x.file + ":" + x.off : x.id;      // old installs stored clips by id
+const clips = m => [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : []), ...(m.extras || []), ...Object.values(m.goals || {})];
+const commit = t => new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(Error("The phone is out of space.")); });
+async function unlock(k, name) {
+  const b = await getPart(name);
+  try { return await crypto.subtle.decrypt({name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name)}, k, b.slice(12)); }
+  catch (e) { throw Error("That key doesn't unlock the songs."); }
+}
+// Each file is saved as it arrives, so a dropped connection resumes and an update only fetches what is new.
 async function loadAll() {
   if (loading) return; loading = true;
-  $("get").hidden = true; $("lb").hidden = false; $("msg").textContent = "Loading songs. Keep this open.";
+  $("get").hidden = $("back").hidden = true; $("lb").hidden = false; $("msg").textContent = "Loading songs. Keep this open.";
   try {
     if (!key) throw Error("This link is missing its key. Open the full link you were sent.");
     const info = await fetch("audio/pack.json", {cache: "no-store"}).then(r => r.json()).catch(() => { throw Error("No connection. Get signal, then tap to try again."); });
     const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
-    const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), out = [];
-    for (const name of info.parts) {
-      const b = await getPart(name);
-      let plain;
-      try { plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name)}, k, b.slice(12)); }
-      catch (e) { throw Error("That key doesn't unlock the songs."); }
-      out.push(plain);
-      $("lp").style.transform = "scaleX(" + out.length / (info.parts.length + 1) + ")";
-    }
-    await importPack(new Blob(out));
+    const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const m = JSON.parse(new TextDecoder().decode(await unlock(k, info.index)));
+    const byFile = new Map(); for (const x of clips(m)) { if (!byFile.has(x.file)) byFile.set(x.file, []); byFile.get(x.file).push(x); }
+    const have = new Set(await req(db.transaction("f").objectStore("f").getAllKeys()));
+    const todo = m.files.filter(f => !have.has("F:" + f.name)), total = todo.reduce((s, f) => s + f.size, 0) || 1;
+    let done = 0, next = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        const f = todo[next++], plain = await unlock(k, f.name);
+        const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
+        for (const x of byFile.get(f.name)) s.put(plain.slice(x.off, x.off + x.len), ckey(x));
+        s.put(1, "F:" + f.name);
+        await commit(t);
+        done += f.size; $("lp").style.transform = "scaleX(" + done / total + ")";
+        $("msg").textContent = "Loading songs. Keep this open. " + Math.round(done / 1e6) + " of " + Math.round(total / 1e6) + " MB";
+      }
+    };
+    const results = await Promise.allSettled([worker(), worker(), worker()]);
+    const bad = results.find(r => r.status === "rejected"); if (bad) { next = todo.length; throw bad.reason; }
+    const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
+    s.put(m, "meta");                          // switches to the new set only once every piece is saved
+    const live = new Set(["meta", ...m.files.map(f => "F:" + f.name), ...clips(m).map(ckey)]);
+    for (const old of have) if (!live.has(old)) s.delete(old);
+    await commit(t);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     await refresh(); $("msg").textContent = "";
   } catch (e) { $("msg").textContent = e.message; $("back").hidden = !meta.songs.length; }
   loading = false; $("get").hidden = false; $("lb").hidden = true; $("lp").style.transform = "scaleX(0)";
-}
-async function importPack(file) {
-  const head = await file.slice(0, 12).arrayBuffer();
-  if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
-  const n = new DataView(head).getUint32(8, true);
-  const m = JSON.parse(await file.slice(12, 12 + n).text());
-  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : []), ...(m.extras || []), ...Object.values(m.goals || {})];
-  const end = Math.max(...all.map(x => base + x.off + x.len));
-  if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
-  const bufs = [];
-  for (const x of all) { bufs.push(await file.slice(base + x.off, base + x.off + x.len).arrayBuffer()); }
-  const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
-  s.clear();
-  all.forEach((x, i) => s.put(bufs[i], x.id));
-  s.put(m, "meta");
-  await new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error || Error("Phone storage refused the pack.")); });
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 }
 
 // ---------- audio ----------
@@ -188,7 +242,7 @@ function audio() {
   }
   if (ctx.state !== "running") ctx.resume();
 }
-async function decode(id) { const b = await get(id); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
+async function decode(x) { const b = await get(ckey(x)); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
 function ramp(param, to, secs) {
   const t = ctx.currentTime, v = param.value;
   param.cancelScheduledValues(t); param.setValueAtTime(v, t); param.linearRampToValueAtTime(to, t + secs);
@@ -207,13 +261,13 @@ function pick() {
 }
 async function warm() {               // decode the next song early so PLAY is instant
   const s = pick(); if (!s || (nextReady && nextReady.song === s)) return;
-  try { const buf = await decode(s.id); nextReady = {song: s, buf}; } catch (e) {}
+  try { const buf = await decode(s); nextReady = {song: s, buf}; } catch (e) {}
 }
 async function play(song) {
   audio();
   const mine = ++busy;                // a newer tap, or FADE, cancels an older one still decoding
   let buf;
-  try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song.id); }
+  try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song); }
   catch (e) { $("title").textContent = "Couldn't play " + song.title; return; }
   if (mine !== busy) return;
   if (cur) kill(cur, CROSS);
@@ -232,7 +286,7 @@ async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a
   parts = parts.filter(Boolean); if (!parts.length) return;
   audio();
   const mine = ++callNo;
-  let bufs; try { bufs = await Promise.all(parts.map(c => decode(c.id))); } catch (e) { return; }
+  let bufs; try { bufs = await Promise.all(parts.map(c => decode(c))); } catch (e) { return; }
   if (mine !== callNo) return;                 // a newer call was tapped while this one loaded
   if (caller) { caller.last.onended = null; caller.all.forEach(s => { try { s.stop(); } catch (e) {} }); }
   lit(btn); ramp(master.gain, DUCK, 0.35);
