@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Rink Aux</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rink Aux">
+<meta name="theme-color" content="#0b0c10">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%;background:#0b0c10;color:#fff;overflow:hidden;overscroll-behavior:none;
+ font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation}
+[hidden]{display:none!important}
+#app{height:100dvh;display:flex;flex-direction:column;gap:12px;
+ padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 10px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:26px;font-weight:800}
+.sw{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;min-height:44px;color:#a9acb6}
+.sw i{width:56px;height:32px;border-radius:16px;background:#33363f;position:relative;transition:background .2s}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .2s}
+.sw[aria-checked=true] i{background:#ffc53d}
+.sw[aria-checked=true] i:after{transform:translateX(24px)}
+.card{background:#17191f;border-radius:22px;padding:14px 16px}
+#title{font-size:23px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600;color:#a9acb6;min-height:20px}
+#artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#left{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:#2a2d35;margin-top:10px;overflow:hidden}
+.bar b{display:block;height:100%;width:100%;background:#34e07a;transform-origin:left;transform:scaleX(0)}
+.big{width:100%;border-radius:30px;font-weight:900;font-size:46px;line-height:1.05;min-height:0}
+.big small{display:block;font-size:15px;font-weight:600;margin-top:6px}
+.big:active,.per:active{filter:brightness(.8)}
+#play{flex:1.5;background:#14a552}
+#fade{flex:1;background:#d5281f}
+#fade:disabled{background:#22242b;color:#6c707b}
+.lbl{text-align:center;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#a9acb6}
+.pers{display:flex;gap:10px;height:92px}
+.per{flex:1;border-radius:22px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:34px;font-weight:900;line-height:1}
+.per small{display:block;font-size:12px;letter-spacing:1px;margin-top:4px}
+.per.on{background:#ffc53d;color:#000}
+.per:disabled{opacity:.35}
+.pill{background:#23262e;border-radius:23px;height:46px;padding:0 20px;font-size:17px;font-weight:700}
+#load{position:fixed;inset:0;background:#0b0c10;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:32px;z-index:5}
+#load p{font-size:17px;line-height:1.45;color:#c3c6cf}
+#load .pick{background:#14a552;border-radius:26px;padding:28px;text-align:center;font-size:26px;font-weight:900;display:block}
+#list{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
+#songs{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.song{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid #23262e;font-size:18px;font-weight:700}
+.song small{display:block;color:#a9acb6;font-size:14px;font-weight:500;margin-top:2px}
+.song.done{color:#8b8f9a}
+#msg{color:#ff8079;font-weight:700;min-height:22px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:none}
+#app{position:relative}
+.gl #gl{display:block}
+.gl .card,.gl .big,.gl #fade:disabled,.gl .per,.gl .per.on,.gl #app .pill{background:transparent!important;border-color:transparent}
+.gl .big:active,.gl .per:active{filter:none}
+.gl #app{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.gl .sub,.gl .lbl,.gl .sw{color:#e6e9f2}
+.gl .per.on{color:#000;text-shadow:none}
+.gl #fade:disabled{color:#aeb4c4}
+.gl .bar{background:rgba(255,255,255,.2)}
+.sw i{width:64px;height:28px;border-radius:14px}
+.sw i:after{left:2px;top:2px;width:39px;height:24px;border-radius:12px}
+.sw[aria-checked=true] i:after{transform:translateX(21px)}
+.gl #list{background:rgba(6,9,20,.8);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="app">
+  <div class="row"><h1>Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
+  <div class="card"><div id="title">Ready</div><div class="sub"><span id="artist"></span><span id="left"></span></div><div class="bar"><b id="prog"></b></div></div>
+  <button class="big" id="play"><span id="playtxt">PLAY</span><small id="playsub">Starts at the good part</small></button>
+  <button class="big" id="fade" disabled>FADE OUT<small>Puck's dropping</small></button>
+  <div class="lbl">1 MINUTE REMAINING</div>
+  <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
+  <div class="row"><button class="pill" id="open">Songs</button><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div>
+</div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Load a different song pack</button></div>
+<div id="load" hidden>
+  <h1>Load the songs</h1>
+  <p id="how"></p>
+  <label class="pick">Choose song pack<input id="file" type="file" hidden></label>
+  <p id="msg"></p>
+</div>
+<script id="vs" type="x">attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}</script>
+<script id="bgfs" type="x">
+precision highp float;void main(){gl_FragColor=vec4(.0431,.0471,.0627,1.);}
+</script>
+<script id="glfs" type="x">
+precision highp float;uniform vec2 R;uniform float T,D;uniform sampler2D B;
+uniform vec4 r[8],t[8];uniform vec2 k[8];
+float sd(vec2 p,vec4 b,float q){vec2 h=b.zw*.5,d=abs(p-b.xy-h)-h+q;return length(max(d,0.))+min(max(d.x,d.y),0.)-q;}
+vec3 s(vec2 p){return texture2D(B,vec2(p.x,R.y/D-p.y)*D/R).rgb;}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;vec3 c=s(p);float sh=0.;
+ for(int i=0;i<8;i++){
+  vec4 b=r[i];if(b.z<1.)continue;float q=k[i].x,d=sd(p,b,q);
+  if(d>0.){sh=max(sh,.45*exp(-max(sd(p-vec2(0.,8.),b,q),0.)*.085));continue;}
+  vec2 e=vec2(.7,0.),n=normalize(vec2(sd(p+e.xy,b,q)-sd(p-e.xy,b,q),sd(p+e.yx,b,q)-sd(p-e.yx,b,q))+1e-5);
+  float w=min(30.,b.w*.42),z=clamp(1.+d/w,0.,1.),l=1.-sqrt(max(0.,1.-z*z*.995));
+  vec2 o=b.xy+b.zw*.5,u=mix(p,o,.10+.04*k[i].y),v=-n*l*w*(2.35+.5*k[i].y);
+  vec3 f=vec3(s(u+v*.86).r,s(u+v).g,s(u+v*1.14).b);
+  f*=1.-.30*(1.-z*z);
+  f=t[i].rgb;
+  f*=1.-.20*smoothstep(.45,.93,z)*(1.-smoothstep(.93,1.,z));
+  f+=vec3(.80,.92,1.)*pow(z,7.)*(.05+.34*pow(max(0.,dot(n,normalize(vec2(-.35,-1.)))),3.)+.16*pow(max(0.,dot(n,normalize(vec2(.35,1.)))),4.));
+  float x=(p.x*.85+p.y*.4)-mod(T*95.,2100.)+350.;
+  f+=vec3(.85,.94,1.)*exp(-x*x*.0011)*(.022+.42*z*z*z*z);
+  f*=1.+.18*k[i].y;
+  float g=smoothstep(-1.5,-.8,d),m=.20+.80*pow(abs(dot(n,normalize(vec2(-.45,-1.)))),2.2);
+  f+=vec3(.92,.97,1.)*g*m*.62;
+  c=mix(c,f,smoothstep(0.,-.9,d));sh=0.;gl_FragColor=vec4(c,1.);return;}
+ gl_FragColor=vec4(c*(1.-sh),1.);}
+</script>
+<script>
+(() => {
+  const cv = document.getElementById("gl"), g = cv.getContext("webgl", {antialias: false, alpha: false, powerPreference: "low-power"});
+  if (!g) return;
+  const prog = fs => {
+    const p = g.createProgram();
+    for (const [ty, id] of [[g.VERTEX_SHADER, "vs"], [g.FRAGMENT_SHADER, fs]]) {
+      const s = g.createShader(ty); g.shaderSource(s, document.getElementById(id).textContent); g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw Error(id + ": " + g.getShaderInfoLog(s));
+      g.attachShader(p, s);
+    }
+    g.bindAttribLocation(p, 0, "a"); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p));
+    return p;
+  };
+  let bg, gp;
+  try { bg = prog("bgfs"); gp = prog("glfs"); } catch (e) { console.error(e); return; }   // plain solid buttons stay
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  const tex = g.createTexture(), fb = g.createFramebuffer(), U = (p, n) => g.getUniformLocation(p, n);
+  const els = ["#title", "#play", "#fade", "[data-p='1']", "[data-p='2']", "[data-p='3']", "#open"].map(q => document.querySelector(q));
+  els[0] = els[0].parentElement;
+  const R = new Float32Array(32), C = new Float32Array(32), K = new Float32Array(16), press = new Float32Array(8);
+  const tint = e => e.id === "play" ? [.078, .647, .322, 1] : e.id === "fade" ? (e.disabled ? [.133, .141, .169, 1] : [.835, .157, .122, 1])
+    : e.classList.contains("per") ? (e.classList.contains("on") ? [1, .773, .239, 1] : [.169, .141, .071, 1]) : e.id === "open" ? [.137, .149, .18, 1] : [.09, .098, .122, 1];
+  let W = 0, H = 0, D = 1, last = 0, dead = false;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size() {
+    D = Math.min(2, devicePixelRatio || 1); const w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
+    if (w === W && h === H) return;
+    W = cv.width = w; H = cv.height = h;
+    g.bindTexture(g.TEXTURE_2D, tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+    for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b);
+    g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
+  }
+  function frame(now) {
+    if (dead) return;
+    requestAnimationFrame(frame);
+    if (now - last < 31 || document.hidden) return;      // 30 fps is plenty and saves battery
+    last = now; size();
+    const T = still ? 4 : now / 1000;
+    els.forEach((e, i) => {
+      const b = e.getBoundingClientRect(), down = e.matches(":active") && !e.disabled ? 1 : 0;
+      press[i] += (down - press[i]) * .35;
+      const m = press[i] * 3;
+      R.set([b.left + m, b.top + m, b.width - 2 * m, b.height - 2 * m], i * 4);
+      C.set(tint(e), i * 4);
+      K.set([Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, b.height / 2 - m), press[i]], i * 2);
+    });
+    g.viewport(0, 0, W, H);
+    g.bindFramebuffer(g.FRAMEBUFFER, fb); g.useProgram(bg);
+    g.uniform2f(U(bg, "R"), W, H); g.uniform1f(U(bg, "T"), T); g.drawArrays(g.TRIANGLES, 0, 3);
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(gp);
+    g.uniform2f(U(gp, "R"), W, H); g.uniform1f(U(gp, "T"), T); g.uniform1f(U(gp, "D"), D);
+    g.uniform4fv(U(gp, "r"), R); g.uniform4fv(U(gp, "t"), C); g.uniform2fv(U(gp, "k"), K);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+  }
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = true; document.documentElement.classList.remove("gl"); });
+  document.documentElement.classList.add("gl");
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 3.5;
+let ctx, master, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, nextReady = null, caller = null, lock = null;
+
+// ---------- storage: the pack lives on the phone, nothing is fetched ----------
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function openDB() {
+  const r = indexedDB.open("rinkaux", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("f");
+  return req(r);
+}
+const get = k => req(db.transaction("f").objectStore("f").get(k));
+
+// Pack: "RINKAUX1", 4 byte little endian JSON length, JSON, then the audio back to back.
+async function importPack(file) {
+  const head = await file.slice(0, 12).arrayBuffer();
+  if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
+  const n = new DataView(head).getUint32(8, true);
+  const m = JSON.parse(await file.slice(12, 12 + n).text());
+  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls)];
+  const end = Math.max(...all.map(x => base + x.off + x.len));
+  if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
+  const bufs = [];
+  for (const x of all) { $("msg").textContent = "Loading " + (bufs.length + 1) + " of " + all.length; bufs.push(await file.slice(base + x.off, base + x.off + x.len).arrayBuffer()); }
+  const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
+  s.clear();
+  all.forEach((x, i) => s.put(bufs[i], x.id));
+  s.put(m, "meta");
+  await new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error || Error("Phone storage refused the pack.")); });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+}
+
+// ---------- audio ----------
+function audio() {
+  if (!ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.connect(ctx.destination);
+  }
+  if (ctx.state !== "running") ctx.resume();
+}
+async function decode(id) { const b = await get(id); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
+function ramp(param, to, secs) {
+  const t = ctx.currentTime, v = param.value;
+  param.cancelScheduledValues(t); param.setValueAtTime(v, t); param.linearRampToValueAtTime(to, t + secs);
+}
+function kill(d, secs) {
+  ramp(d.gain.gain, 0, secs);
+  try { d.src.stop(ctx.currentTime + secs + 0.1); } catch (e) {}
+}
+function pick() {
+  if (!queue.length) {
+    queue = meta.songs.slice();
+    for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; }
+    if (queue.length > 1 && cur && queue[0].id === cur.song.id) queue.push(queue.shift());
+  }
+  return queue[0];
+}
+async function warm() {               // decode the next song early so PLAY is instant
+  const s = pick(); if (!s || (nextReady && nextReady.song === s)) return;
+  try { const buf = await decode(s.id); nextReady = {song: s, buf}; } catch (e) {}
+}
+async function play(song) {
+  audio();
+  const mine = ++busy;                // a newer tap, or FADE, cancels an older one still decoding
+  let buf;
+  try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song.id); }
+  catch (e) { $("title").textContent = "Couldn't play " + song.title; return; }
+  if (mine !== busy) return;
+  if (cur) kill(cur, CROSS);
+  nextReady = null;
+  queue = queue.filter(s => s.id !== song.id);
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = buf; src.connect(gain); gain.connect(master);
+  gain.gain.value = 0; src.start(); ramp(gain.gain, 1, 0.3);
+  const d = cur = {song, src, gain, start: ctx.currentTime, dur: buf.duration, lead: false};
+  src.onended = () => { if (cur === d) { cur = null; draw(); } };
+  played.add(song.id); draw(); warm();
+}
+function fade() { busy++; if (!cur) return; kill(cur, FADE); cur = null; draw(); }
+async function call(p) {
+  audio();
+  const c = meta.calls[p]; if (!c) return;
+  const buf = await decode(c.id);
+  if (caller) { caller.onended = null; try { caller.stop(); } catch (e) {} }
+  ramp(master.gain, DUCK, 0.35);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  src.start(ctx.currentTime + 0.35); caller = src;
+  document.querySelectorAll(".per").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  src.onended = () => { if (caller !== src) return; caller = null; ramp(master.gain, 1, 0.8); document.querySelectorAll(".per").forEach(b => b.classList.remove("on")); };
+}
+
+// ---------- screen ----------
+function draw() {
+  $("fade").disabled = !cur;
+  $("playtxt").textContent = cur ? "NEXT SONG" : "PLAY";
+  $("playsub").textContent = cur ? "Crossfades into the next one" : "Starts at the good part";
+  $("title").textContent = cur ? cur.song.title : "Ready";
+  $("artist").textContent = cur ? cur.song.artist : meta.songs.length + " songs loaded";
+  if (!cur) { $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
+}
+setInterval(() => {
+  if (!cur) return;
+  const at = ctx.currentTime - cur.start, left = Math.max(0, cur.dur - at), s = Math.ceil(left);
+  $("prog").style.transform = "scaleX(" + Math.min(1, at / cur.dur) + ")";
+  $("left").textContent = (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
+  if (on("auto") && !cur.lead && left < LEAD) { cur.lead = true; play(pick()); }
+}, 150);
+const on = id => $(id).getAttribute("aria-checked") === "true";
+function flip(id, v) { $(id).setAttribute("aria-checked", v); localStorage.setItem(id, v); }
+async function wake() {
+  try {
+    if (on("awake") && document.visibilityState === "visible" && navigator.wakeLock) { if (!lock || lock.released) lock = await navigator.wakeLock.request("screen"); }
+    else if (lock && !on("awake")) { await lock.release(); lock = null; }
+  } catch (e) {}
+}
+function list() {
+  const box = $("songs"); box.textContent = "";
+  for (const s of meta.songs) {
+    const b = document.createElement("button"), a = document.createElement("small");
+    b.className = "song" + (played.has(s.id) ? " done" : ""); b.textContent = s.title; a.textContent = s.artist; b.append(a);
+    b.onclick = () => { $("list").hidden = true; play(s); };
+    box.append(b);
+  }
+}
+function showLoad() {
+  const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  $("how").textContent = home ? "Pick Rink Aux Songs from Files. You only do this once." : "Add this page to your Home Screen first (Share, then Add to Home Screen) and open it from there. The Home Screen version keeps its own copy of the songs.";
+  $("load").hidden = false;
+}
+async function refresh() {
+  meta = await get("meta") || {songs: [], calls: {}};
+  queue = []; nextReady = null; played.clear();
+  document.querySelectorAll(".per").forEach(b => b.disabled = !meta.calls[b.dataset.p]);
+  draw();
+  if (meta.songs.length) $("load").hidden = true; else showLoad();
+}
+$("play").onclick = () => { const s = pick(); if (s) play(s); };
+$("fade").onclick = fade;
+document.querySelectorAll(".per").forEach(b => b.onclick = () => call(b.dataset.p));
+$("open").onclick = () => { list(); $("list").hidden = false; };
+$("close").onclick = () => $("list").hidden = true;
+$("swap").onclick = () => { $("list").hidden = true; showLoad(); };
+$("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
+$("auto").onclick = () => flip("auto", !on("auto"));
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await importPack(f); await refresh(); $("msg").textContent = ""; } catch (x) { $("msg").textContent = x.message; }
+  e.target.value = "";
+};
+for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
+document.addEventListener("visibilitychange", () => { wake(); if (ctx && document.visibilityState === "visible" && ctx.state !== "running") ctx.resume(); });
+document.addEventListener("pointerdown", () => { audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+openDB().then(d => { db = d; return refresh(); }).catch(() => { showLoad(); $("msg").textContent = "This browser won't store the songs."; });
+</script>
+</body>
+</html>
