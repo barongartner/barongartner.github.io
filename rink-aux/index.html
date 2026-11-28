@@ -54,9 +54,9 @@ h1{font-size:26px;font-weight:800}
 .song{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid #23262e;font-size:18px;font-weight:700}
 .song small{display:block;color:#a9acb6;font-size:14px;font-weight:500;margin-top:2px}
 .song.done{color:#8b8f9a}
-.two{flex:1}
-#pens{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
-#penlist{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.two{flex:1;padding:0 6px}
+#pens,#ext{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
+#penlist,#extlist{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
 .pen{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #23262e}
 .pen span{flex:1;font-size:17px;font-weight:700;line-height:1.15}
 .pb{min-width:58px;height:56px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:19px;font-weight:900;padding:0 10px}
@@ -67,6 +67,10 @@ h1{font-size:26px;font-weight:800}
 #keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 0 10px;border-bottom:1px solid #23262e}
 .key{height:54px;border-radius:16px;background:#23262e;font-size:24px;font-weight:800}
 .key:active{filter:brightness(1.5)}
+.eb{display:block;width:100%;min-height:58px;margin-bottom:8px;border-radius:16px;background:#23262e;font-size:18px;font-weight:700;text-align:left;padding:0 16px}
+.eb.on{background:#ffc53d;color:#000}
+.eb:active{filter:brightness(1.3)}
+#extlist .lbl{text-align:left;padding:12px 2px 8px}
 .pb.on{background:#ffc53d;color:#000}
 .pb:active{filter:brightness(.8)}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
@@ -80,10 +84,11 @@ h1{font-size:26px;font-weight:800}
   <button class="big" id="fade" disabled>FADE OUT<small>Puck's dropping</small></button>
   <div class="lbl">1 MINUTE REMAINING</div>
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
-  <div class="row"><button class="pill two" id="open">Songs</button><button class="pill two" id="openp">Penalties</button></div>
+  <div class="row"><button class="pill two" id="open">Songs</button><button class="pill two" id="openp">Penalties</button><button class="pill two" id="opene">Extras</button></div>
 </div>
 <div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Reload songs</button></div>
 <div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div class="row numrow"><b id="num">No number</b><button class="pill" id="clr">Clear</button></div><div id="keys"></div><div id="penlist"></div></div>
+<div id="ext" hidden><div class="row"><h1>Extras</h1><button class="pill" id="closee">Done</button></div><div id="extlist"></div></div>
 <div id="load" hidden>
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
@@ -145,7 +150,7 @@ async function importPack(file) {
   if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
   const n = new DataView(head).getUint32(8, true);
   const m = JSON.parse(await file.slice(12, 12 + n).text());
-  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : [])];
+  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : []), ...(m.extras || [])];
   const end = Math.max(...all.map(x => base + x.off + x.len));
   if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
   const bufs = [];
@@ -223,7 +228,18 @@ async function call(parts, btn) {              // several clips play back to bac
   const me = caller = {all, last: all[all.length - 1]};
   me.last.onended = () => { if (caller !== me) return; caller = null; ramp(master.gain, 1, 0.8); lit(null); };
 }
-function lit(btn) { document.querySelectorAll(".per,.pb").forEach(b => b.classList.toggle("on", b === btn)); }
+function stopCall() { callNo++; if (!caller) return; caller.last.onended = null; caller.all.forEach(s => { try { s.stop(); } catch (e) {} }); caller = null; ramp(master.gain, 1, 0.8); lit(null); }
+function extras() {
+  const box = $("extlist"); box.textContent = ""; let g = "";
+  for (const x of meta.extras || []) {
+    if (x.group !== g) { const l = document.createElement("div"); l.className = "lbl"; l.textContent = (g = x.group).toUpperCase(); box.append(l); }
+    const b = document.createElement("button"); b.className = "eb"; b.textContent = x.name;
+    b.onclick = () => b.classList.contains("on") ? stopCall() : call([x], b);      // tap again to cut it off
+    box.append(b);
+  }
+  if (!g) box.textContent = "Open Songs and tap Reload songs to get these.";
+}
+function lit(btn) { document.querySelectorAll(".per,.pb,.eb").forEach(b => b.classList.toggle("on", b === btn)); }
 
 // ---------- screen ----------
 function draw() {
@@ -298,6 +314,8 @@ $("fade").onclick = fade;
 document.querySelectorAll(".per").forEach(b => b.onclick = () => call([meta.calls[b.dataset.p]], b));
 $("open").onclick = () => { list(); $("list").hidden = false; };
 $("openp").onclick = () => { setNum(""); penalties(); $("pens").hidden = false; };
+$("opene").onclick = () => { extras(); $("ext").hidden = false; };
+$("closee").onclick = () => $("ext").hidden = true;
 $("closep").onclick = () => $("pens").hidden = true;
 $("close").onclick = () => $("list").hidden = true;
 $("swap").onclick = () => { $("list").hidden = true; $("load").hidden = false; loadAll(); };
