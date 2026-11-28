@@ -90,13 +90,15 @@ h1{font-size:26px;font-weight:800}
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
   <div class="row"><button class="pill two" id="open">Songs</button><button class="pill two" id="openp">Penalties</button></div>
 </div>
-<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Load a different song pack</button></div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Reload songs</button></div>
 <div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div id="penlist"></div></div>
 <div id="load" hidden>
-  <h1>Load the songs</h1>
+  <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
-  <label class="pick">Choose song pack<input id="file" type="file" hidden></label>
+  <div class="bar" id="lb" hidden><b id="lp"></b></div>
+  <button class="pick" id="get">Load everything</button>
   <p id="msg"></p>
+  <button class="pill" id="back" hidden>Back</button>
 </div>
 <script id="vs" type="x">attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}</script>
 <script id="bgfs" type="x">
@@ -208,6 +210,38 @@ async function openDB() {
 const get = k => req(db.transaction("f").objectStore("f").get(k));
 
 // Pack: "RINKAUX1", 4 byte little endian JSON length, JSON, then the audio back to back.
+const KEY_RE = /[#&]k=([A-Za-z0-9_-]{43})/;
+const keyOf = s => (KEY_RE.exec(s) || [])[1];
+// The #k= stays in the address on purpose: Add to Home Screen saves it with the icon.
+let key = keyOf(location.hash) || localStorage.getItem("key"), loading = false;
+if (key) localStorage.setItem("key", key);
+async function getPart(name) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch("audio/" + name); if (!r.ok) throw Error("The site answered " + r.status + "."); return await r.arrayBuffer(); }
+    catch (e) { if (i === 2) throw Error("Lost the connection. Tap to try again."); await new Promise(s => setTimeout(s, 1500)); }
+  }
+}
+async function loadAll() {
+  if (loading) return; loading = true;
+  $("get").hidden = true; $("lb").hidden = false; $("msg").textContent = "Loading songs. Keep this open.";
+  try {
+    if (!key) throw Error("This link is missing its key. Open the full link you were sent.");
+    const info = await fetch("audio/pack.json", {cache: "no-store"}).then(r => r.json()).catch(() => { throw Error("No connection. Get signal, then tap to try again."); });
+    const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), out = [];
+    for (const name of info.parts) {
+      const b = await getPart(name);
+      let plain;
+      try { plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name)}, k, b.slice(12)); }
+      catch (e) { throw Error("That key doesn't unlock the songs."); }
+      out.push(plain);
+      $("lp").style.transform = "scaleX(" + out.length / (info.parts.length + 1) + ")";
+    }
+    await importPack(new Blob(out));
+    await refresh(); $("msg").textContent = "";
+  } catch (e) { $("msg").textContent = e.message; $("back").hidden = !meta.songs.length; }
+  loading = false; $("get").hidden = false; $("lb").hidden = true; $("lp").style.transform = "scaleX(0)";
+}
 async function importPack(file) {
   const head = await file.slice(0, 12).arrayBuffer();
   if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
@@ -217,7 +251,7 @@ async function importPack(file) {
   const end = Math.max(...all.map(x => base + x.off + x.len));
   if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
   const bufs = [];
-  for (const x of all) { $("msg").textContent = "Loading " + (bufs.length + 1) + " of " + all.length; bufs.push(await file.slice(base + x.off, base + x.off + x.len).arrayBuffer()); }
+  for (const x of all) { bufs.push(await file.slice(base + x.off, base + x.off + x.len).arrayBuffer()); }
   const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
   s.clear();
   all.forEach((x, i) => s.put(bufs[i], x.id));
@@ -336,11 +370,13 @@ function penalties() {
     }
     box.append(row);
   }
-  if (!by.size) box.textContent = "Load the newest song pack to get the penalty calls.";
+  if (!by.size) box.textContent = "Open Songs and tap Reload songs to get the penalty calls.";
 }
 function showLoad() {
   const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  $("how").textContent = home ? "Pick Rink Aux Songs from Files. You only do this once." : "Add this page to your Home Screen first (Share, then Add to Home Screen) and open it from there. The Home Screen version keeps its own copy of the songs.";
+  $("how").textContent = home ? "Loading once. After this it works with no signal." : "Tap Share, then Add to Home Screen, and open it from the new icon. It loads itself there.";
+  $("get").textContent = home ? "Load everything" : "Load it here instead";
+  if (home && key && !meta.songs.length) loadAll();
   $("load").hidden = false;
 }
 async function refresh() {
@@ -357,14 +393,11 @@ $("open").onclick = () => { list(); $("list").hidden = false; };
 $("openp").onclick = () => { penalties(); $("pens").hidden = false; };
 $("closep").onclick = () => $("pens").hidden = true;
 $("close").onclick = () => $("list").hidden = true;
-$("swap").onclick = () => { $("list").hidden = true; showLoad(); };
+$("swap").onclick = () => { $("list").hidden = true; $("load").hidden = false; loadAll(); };
+$("get").onclick = loadAll;
+$("back").onclick = () => { $("load").hidden = true; };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
 $("auto").onclick = () => flip("auto", !on("auto"));
-$("file").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { await importPack(f); await refresh(); $("msg").textContent = ""; } catch (x) { $("msg").textContent = x.message; }
-  e.target.value = "";
-};
 for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
 document.addEventListener("visibilitychange", () => { wake(); if (ctx && document.visibilityState === "visible" && ctx.state !== "running") ctx.resume(); });
 document.addEventListener("pointerdown", () => { audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
