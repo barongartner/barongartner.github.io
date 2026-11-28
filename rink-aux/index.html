@@ -61,26 +61,18 @@ h1{font-size:26px;font-weight:800}
 .pen span{flex:1;font-size:17px;font-weight:700;line-height:1.15}
 .pb{min-width:58px;height:56px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:19px;font-weight:900;padding:0 10px}
 .pb small{font-size:11px;font-weight:800}
+.numrow{padding-top:8px}
+#num{font-size:30px;font-weight:900;color:#6c707b}
+#num.set{color:#fff}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 0 10px;border-bottom:1px solid #23262e}
+.key{height:54px;border-radius:16px;background:#23262e;font-size:24px;font-weight:800}
+.key:active{filter:brightness(1.5)}
 .pb.on{background:#ffc53d;color:#000}
 .pb:active{filter:brightness(.8)}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:none}
-#app{position:relative}
-.gl #gl{display:block}
-.gl .card,.gl .big,.gl #fade:disabled,.gl .per,.gl .per.on,.gl #app .pill{background:transparent!important;border-color:transparent}
-.gl .big:active,.gl .per:active{filter:none}
-.gl #app{text-shadow:0 1px 3px rgba(0,0,0,.55)}
-.gl .sub,.gl .lbl,.gl .sw{color:#e6e9f2}
-.gl .per.on{color:#000;text-shadow:none}
-.gl #fade:disabled{color:#aeb4c4}
-.gl .bar{background:rgba(255,255,255,.2)}
-.sw i{width:64px;height:28px;border-radius:14px}
-.sw i:after{left:2px;top:2px;width:39px;height:24px;border-radius:12px}
-.sw[aria-checked=true] i:after{transform:translateX(21px)}
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
 <div id="app">
   <div class="row"><h1>Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
   <div class="card"><div id="title">Ready</div><div class="sub"><span id="artist"></span><span id="left"></span></div><div class="bar"><b id="prog"></b></div></div>
@@ -91,7 +83,7 @@ h1{font-size:26px;font-weight:800}
   <div class="row"><button class="pill two" id="open">Songs</button><button class="pill two" id="openp">Penalties</button></div>
 </div>
 <div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Reload songs</button></div>
-<div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div id="penlist"></div></div>
+<div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div class="row numrow"><b id="num">No number</b><button class="pill" id="clr">Clear</button></div><div id="keys"></div><div id="penlist"></div></div>
 <div id="load" hidden>
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
@@ -100,100 +92,6 @@ h1{font-size:26px;font-weight:800}
   <p id="msg"></p>
   <button class="pill" id="back" hidden>Back</button>
 </div>
-<script id="vs" type="x">attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}</script>
-<script id="bgfs" type="x">
-precision highp float;void main(){gl_FragColor=vec4(.0431,.0471,.0627,1.);}
-</script>
-<script id="glfs" type="x">
-precision highp float;uniform vec2 R;uniform float T,D;uniform sampler2D B;
-uniform vec4 r[8],t[8];uniform vec2 k[8];
-float sd(vec2 p,vec4 b,float q){vec2 h=b.zw*.5,d=abs(p-b.xy-h)-h+q;return length(max(d,0.))+min(max(d.x,d.y),0.)-q;}
-vec3 s(vec2 p){return texture2D(B,vec2(p.x,R.y/D-p.y)*D/R).rgb;}
-void main(){
- vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;vec3 c=s(p);float sh=0.;
- for(int i=0;i<8;i++){
-  vec4 b=r[i];if(b.z<1.)continue;float q=k[i].x,d=sd(p,b,q);
-  if(d>0.){sh=max(sh,.45*exp(-max(sd(p-vec2(0.,8.),b,q),0.)*.085));continue;}
-  vec2 e=vec2(.7,0.),n=normalize(vec2(sd(p+e.xy,b,q)-sd(p-e.xy,b,q),sd(p+e.yx,b,q)-sd(p-e.yx,b,q))+1e-5);
-  float w=min(30.,b.w*.42),z=clamp(1.+d/w,0.,1.),l=1.-sqrt(max(0.,1.-z*z*.995));
-  vec2 o=b.xy+b.zw*.5,u=mix(p,o,.10+.04*k[i].y),v=-n*l*w*(2.35+.5*k[i].y);
-  vec3 f=vec3(s(u+v*.86).r,s(u+v).g,s(u+v*1.14).b);
-  f*=1.-.30*(1.-z*z);
-  f=t[i].rgb;
-  f*=1.-.20*smoothstep(.45,.93,z)*(1.-smoothstep(.93,1.,z));
-  f+=vec3(.80,.92,1.)*pow(z,7.)*(.05+.34*pow(max(0.,dot(n,normalize(vec2(-.35,-1.)))),3.)+.16*pow(max(0.,dot(n,normalize(vec2(.35,1.)))),4.));
-  float x=(p.x*.85+p.y*.4)-mod(T*95.,2100.)+350.;
-  f+=vec3(.85,.94,1.)*exp(-x*x*.0011)*(.022+.42*z*z*z*z);
-  f*=1.+.18*k[i].y;
-  float g=smoothstep(-1.5,-.8,d),m=.20+.80*pow(abs(dot(n,normalize(vec2(-.45,-1.)))),2.2);
-  f+=vec3(.92,.97,1.)*g*m*.62;
-  c=mix(c,f,smoothstep(0.,-.9,d));sh=0.;gl_FragColor=vec4(c,1.);return;}
- gl_FragColor=vec4(c*(1.-sh),1.);}
-</script>
-<script>
-(() => {
-  const cv = document.getElementById("gl"), g = cv.getContext("webgl", {antialias: false, alpha: false, powerPreference: "low-power"});
-  if (!g) return;
-  const prog = fs => {
-    const p = g.createProgram();
-    for (const [ty, id] of [[g.VERTEX_SHADER, "vs"], [g.FRAGMENT_SHADER, fs]]) {
-      const s = g.createShader(ty); g.shaderSource(s, document.getElementById(id).textContent); g.compileShader(s);
-      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw Error(id + ": " + g.getShaderInfoLog(s));
-      g.attachShader(p, s);
-    }
-    g.bindAttribLocation(p, 0, "a"); g.linkProgram(p);
-    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p));
-    return p;
-  };
-  let bg, gp;
-  try { bg = prog("bgfs"); gp = prog("glfs"); } catch (e) { console.error(e); return; }   // plain solid buttons stay
-  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
-  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-  g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
-  const tex = g.createTexture(), fb = g.createFramebuffer(), U = (p, n) => g.getUniformLocation(p, n);
-  const els = ["#title", "#play", "#fade", "[data-p='1']", "[data-p='2']", "[data-p='3']", "#open", "#openp"].map(q => document.querySelector(q));
-  els[0] = els[0].parentElement;
-  const R = new Float32Array(32), C = new Float32Array(32), K = new Float32Array(16), press = new Float32Array(8);
-  const tint = e => e.id === "play" ? [.078, .647, .322, 1] : e.id === "fade" ? (e.disabled ? [.133, .141, .169, 1] : [.835, .157, .122, 1])
-    : e.classList.contains("per") ? (e.classList.contains("on") ? [1, .773, .239, 1] : [.169, .141, .071, 1]) : e.id.startsWith("open") ? [.137, .149, .18, 1] : [.09, .098, .122, 1];
-  let W = 0, H = 0, D = 1, last = 0, dead = false;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function size() {
-    D = Math.min(2, devicePixelRatio || 1); const w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
-    if (w === W && h === H) return;
-    W = cv.width = w; H = cv.height = h;
-    g.bindTexture(g.TEXTURE_2D, tex);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
-    for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b);
-    g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
-  }
-  function frame(now) {
-    if (dead) return;
-    requestAnimationFrame(frame);
-    if (now - last < 31 || document.hidden) return;      // 30 fps is plenty and saves battery
-    last = now; size();
-    const T = still ? 4 : now / 1000;
-    els.forEach((e, i) => {
-      const b = e.getBoundingClientRect(), down = e.matches(":active") && !e.disabled ? 1 : 0;
-      press[i] += (down - press[i]) * .35;
-      const m = press[i] * 3;
-      R.set([b.left + m, b.top + m, b.width - 2 * m, b.height - 2 * m], i * 4);
-      C.set(tint(e), i * 4);
-      K.set([Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, b.height / 2 - m), press[i]], i * 2);
-    });
-    g.viewport(0, 0, W, H);
-    g.bindFramebuffer(g.FRAMEBUFFER, fb); g.useProgram(bg);
-    g.uniform2f(U(bg, "R"), W, H); g.uniform1f(U(bg, "T"), T); g.drawArrays(g.TRIANGLES, 0, 3);
-    g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(gp);
-    g.uniform2f(U(gp, "R"), W, H); g.uniform1f(U(gp, "T"), T); g.uniform1f(U(gp, "D"), D);
-    g.uniform4fv(U(gp, "r"), R); g.uniform4fv(U(gp, "t"), C); g.uniform2fv(U(gp, "k"), K);
-    g.drawArrays(g.TRIANGLES, 0, 3);
-  }
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = true; document.documentElement.classList.remove("gl"); });
-  document.documentElement.classList.add("gl");
-  requestAnimationFrame(frame);
-})();
-</script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -247,7 +145,7 @@ async function importPack(file) {
   if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
   const n = new DataView(head).getUint32(8, true);
   const m = JSON.parse(await file.slice(12, 12 + n).text());
-  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || [])];
+  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : [])];
   const end = Math.max(...all.map(x => base + x.off + x.len));
   if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
   const bufs = [];
@@ -309,17 +207,21 @@ async function play(song) {
 }
 function fade() { busy++; if (!cur) return; kill(cur, FADE); cur = null; draw(); }
 let callNo = 0;
-async function call(c, btn) {
-  if (!c) return;
+async function call(parts, btn) {              // several clips play back to back as one sentence
+  parts = parts.filter(Boolean); if (!parts.length) return;
   audio();
   const mine = ++callNo;
-  let buf; try { buf = await decode(c.id); } catch (e) { return; }
+  let bufs; try { bufs = await Promise.all(parts.map(c => decode(c.id))); } catch (e) { return; }
   if (mine !== callNo) return;                 // a newer call was tapped while this one loaded
-  if (caller) { caller.onended = null; try { caller.stop(); } catch (e) {} }
+  if (caller) { caller.last.onended = null; caller.all.forEach(s => { try { s.stop(); } catch (e) {} }); }
   lit(btn); ramp(master.gain, DUCK, 0.35);
-  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-  src.start(ctx.currentTime + 0.35); caller = src;
-  src.onended = () => { if (caller !== src) return; caller = null; ramp(master.gain, 1, 0.8); lit(null); };
+  let at = ctx.currentTime + 0.35;
+  const all = bufs.map((buf, i) => {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(at);
+    at += buf.duration + (i === bufs.length - 2 && bufs.length > 1 ? 0.18 : 0.02); return s;
+  });
+  const me = caller = {all, last: all[all.length - 1]};
+  me.last.onended = () => { if (caller !== me) return; caller = null; ramp(master.gain, 1, 0.8); lit(null); };
 }
 function lit(btn) { document.querySelectorAll(".per,.pb").forEach(b => b.classList.toggle("on", b === btn)); }
 
@@ -356,6 +258,11 @@ function list() {
     box.append(b);
   }
 }
+let num = "";
+const numClip = () => (meta.nums || {})[num === "00" ? num : num.replace(/^0/, "")];
+function setNum(n) { num = n; $("num").textContent = n ? "#" + n : "No number"; $("num").classList.toggle("set", !!n); }
+for (const d of "1234567890") { const b = document.createElement("button"); b.className = "key"; b.textContent = d; b.onclick = () => setNum(num.length > 1 ? d : num + d); $("keys").append(b); }
+$("clr").onclick = () => setNum("");
 const COMMON = ["Tripping", "Hooking", "Slashing", "Roughing", "Interference", "High Sticking", "Cross Checking", "Holding", "Boarding", "Too Many Men"];
 function penalties() {
   const box = $("penlist"), by = new Map(); box.textContent = "";
@@ -366,7 +273,7 @@ function penalties() {
     for (const x of by.get(n)) {
       const b = document.createElement("button"), s = document.createElement("small"); b.className = "pb";
       b.textContent = x.min; if (x.min !== "Call") { s.textContent = " MIN"; b.append(s); }
-      b.onclick = () => call(x, b); row.append(b);
+      b.onclick = () => { const n = numClip(); call(n ? [meta.intro, n, x] : [x], b); setNum(""); }; row.append(b);
     }
     box.append(row);
   }
@@ -388,9 +295,9 @@ async function refresh() {
 }
 $("play").onclick = () => { const s = pick(); if (s) play(s); };
 $("fade").onclick = fade;
-document.querySelectorAll(".per").forEach(b => b.onclick = () => call(meta.calls[b.dataset.p], b));
+document.querySelectorAll(".per").forEach(b => b.onclick = () => call([meta.calls[b.dataset.p]], b));
 $("open").onclick = () => { list(); $("list").hidden = false; };
-$("openp").onclick = () => { penalties(); $("pens").hidden = false; };
+$("openp").onclick = () => { setNum(""); penalties(); $("pens").hidden = false; };
 $("closep").onclick = () => $("pens").hidden = true;
 $("close").onclick = () => $("list").hidden = true;
 $("swap").onclick = () => { $("list").hidden = true; $("load").hidden = false; loadAll(); };
