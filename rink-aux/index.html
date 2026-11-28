@@ -54,6 +54,15 @@ h1{font-size:26px;font-weight:800}
 .song{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid #23262e;font-size:18px;font-weight:700}
 .song small{display:block;color:#a9acb6;font-size:14px;font-weight:500;margin-top:2px}
 .song.done{color:#8b8f9a}
+.two{flex:1}
+#pens{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
+#penlist{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
+.pen{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #23262e}
+.pen span{flex:1;font-size:17px;font-weight:700;line-height:1.15}
+.pb{min-width:58px;height:56px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:19px;font-weight:900;padding:0 10px}
+.pb small{font-size:11px;font-weight:800}
+.pb.on{background:#ffc53d;color:#000}
+.pb:active{filter:brightness(.8)}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:none}
 #app{position:relative}
@@ -68,7 +77,6 @@ h1{font-size:26px;font-weight:800}
 .sw i{width:64px;height:28px;border-radius:14px}
 .sw i:after{left:2px;top:2px;width:39px;height:24px;border-radius:12px}
 .sw[aria-checked=true] i:after{transform:translateX(21px)}
-.gl #list{background:rgba(6,9,20,.8);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 </style>
 </head>
 <body>
@@ -80,9 +88,10 @@ h1{font-size:26px;font-weight:800}
   <button class="big" id="fade" disabled>FADE OUT<small>Puck's dropping</small></button>
   <div class="lbl">1 MINUTE REMAINING</div>
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
-  <div class="row"><button class="pill" id="open">Songs</button><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div>
+  <div class="row"><button class="pill two" id="open">Songs</button><button class="pill two" id="openp">Penalties</button></div>
 </div>
-<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Load a different song pack</button></div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Load a different song pack</button></div>
+<div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div id="penlist"></div></div>
 <div id="load" hidden>
   <h1>Load the songs</h1>
   <p id="how"></p>
@@ -140,11 +149,11 @@ void main(){
   g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
   g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
   const tex = g.createTexture(), fb = g.createFramebuffer(), U = (p, n) => g.getUniformLocation(p, n);
-  const els = ["#title", "#play", "#fade", "[data-p='1']", "[data-p='2']", "[data-p='3']", "#open"].map(q => document.querySelector(q));
+  const els = ["#title", "#play", "#fade", "[data-p='1']", "[data-p='2']", "[data-p='3']", "#open", "#openp"].map(q => document.querySelector(q));
   els[0] = els[0].parentElement;
   const R = new Float32Array(32), C = new Float32Array(32), K = new Float32Array(16), press = new Float32Array(8);
   const tint = e => e.id === "play" ? [.078, .647, .322, 1] : e.id === "fade" ? (e.disabled ? [.133, .141, .169, 1] : [.835, .157, .122, 1])
-    : e.classList.contains("per") ? (e.classList.contains("on") ? [1, .773, .239, 1] : [.169, .141, .071, 1]) : e.id === "open" ? [.137, .149, .18, 1] : [.09, .098, .122, 1];
+    : e.classList.contains("per") ? (e.classList.contains("on") ? [1, .773, .239, 1] : [.169, .141, .071, 1]) : e.id.startsWith("open") ? [.137, .149, .18, 1] : [.09, .098, .122, 1];
   let W = 0, H = 0, D = 1, last = 0, dead = false;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function size() {
@@ -204,7 +213,7 @@ async function importPack(file) {
   if (new TextDecoder().decode(head.slice(0, 8)) !== "RINKAUX1") throw Error("That isn't a Rink Aux song pack.");
   const n = new DataView(head).getUint32(8, true);
   const m = JSON.parse(await file.slice(12, 12 + n).text());
-  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls)];
+  const base = 12 + n, all = [...m.songs, ...Object.values(m.calls), ...(m.pens || [])];
   const end = Math.max(...all.map(x => base + x.off + x.len));
   if (file.size < end) throw Error("The pack is cut off. Let it finish downloading, then try again.");
   const bufs = [];
@@ -265,17 +274,20 @@ async function play(song) {
   played.add(song.id); draw(); warm();
 }
 function fade() { busy++; if (!cur) return; kill(cur, FADE); cur = null; draw(); }
-async function call(p) {
+let callNo = 0;
+async function call(c, btn) {
+  if (!c) return;
   audio();
-  const c = meta.calls[p]; if (!c) return;
-  const buf = await decode(c.id);
+  const mine = ++callNo;
+  let buf; try { buf = await decode(c.id); } catch (e) { return; }
+  if (mine !== callNo) return;                 // a newer call was tapped while this one loaded
   if (caller) { caller.onended = null; try { caller.stop(); } catch (e) {} }
-  ramp(master.gain, DUCK, 0.35);
+  lit(btn); ramp(master.gain, DUCK, 0.35);
   const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
   src.start(ctx.currentTime + 0.35); caller = src;
-  document.querySelectorAll(".per").forEach(b => b.classList.toggle("on", b.dataset.p === p));
-  src.onended = () => { if (caller !== src) return; caller = null; ramp(master.gain, 1, 0.8); document.querySelectorAll(".per").forEach(b => b.classList.remove("on")); };
+  src.onended = () => { if (caller !== src) return; caller = null; ramp(master.gain, 1, 0.8); lit(null); };
 }
+function lit(btn) { document.querySelectorAll(".per,.pb").forEach(b => b.classList.toggle("on", b === btn)); }
 
 // ---------- screen ----------
 function draw() {
@@ -310,6 +322,22 @@ function list() {
     box.append(b);
   }
 }
+const COMMON = ["Tripping", "Hooking", "Slashing", "Roughing", "Interference", "High Sticking", "Cross Checking", "Holding", "Boarding", "Too Many Men"];
+function penalties() {
+  const box = $("penlist"), by = new Map(); box.textContent = "";
+  for (const x of meta.pens || []) { if (!by.has(x.name)) by.set(x.name, []); by.get(x.name).push(x); }
+  const rank = n => { const i = COMMON.indexOf(n); return i < 0 ? 99 : i; };
+  for (const n of [...by.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))) {
+    const row = document.createElement("div"), t = document.createElement("span"); row.className = "pen"; t.textContent = n; row.append(t);
+    for (const x of by.get(n)) {
+      const b = document.createElement("button"), s = document.createElement("small"); b.className = "pb";
+      b.textContent = x.min; if (x.min !== "Call") { s.textContent = " MIN"; b.append(s); }
+      b.onclick = () => call(x, b); row.append(b);
+    }
+    box.append(row);
+  }
+  if (!by.size) box.textContent = "Load the newest song pack to get the penalty calls.";
+}
 function showLoad() {
   const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   $("how").textContent = home ? "Pick Rink Aux Songs from Files. You only do this once." : "Add this page to your Home Screen first (Share, then Add to Home Screen) and open it from there. The Home Screen version keeps its own copy of the songs.";
@@ -324,8 +352,10 @@ async function refresh() {
 }
 $("play").onclick = () => { const s = pick(); if (s) play(s); };
 $("fade").onclick = fade;
-document.querySelectorAll(".per").forEach(b => b.onclick = () => call(b.dataset.p));
+document.querySelectorAll(".per").forEach(b => b.onclick = () => call(meta.calls[b.dataset.p], b));
 $("open").onclick = () => { list(); $("list").hidden = false; };
+$("openp").onclick = () => { penalties(); $("pens").hidden = false; };
+$("closep").onclick = () => $("pens").hidden = true;
 $("close").onclick = () => $("list").hidden = true;
 $("swap").onclick = () => { $("list").hidden = true; showLoad(); };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
