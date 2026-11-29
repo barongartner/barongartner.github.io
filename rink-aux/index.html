@@ -84,6 +84,24 @@ h1{font-size:26px;font-weight:800}
 .pb.on{background:#ffc53d;color:#000}
 .pb:active{filter:brightness(.8)}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
+/* floats over every screen but the main one */
+#dock{display:none;position:fixed;z-index:4;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);height:64px;padding:7px;gap:7px;
+ border-radius:22px;background:#2a2d35;box-shadow:0 8px 28px rgba(0,0,0,.75)}
+#list:not([hidden])~#dock,#pens:not([hidden])~#dock,#goal:not([hidden])~#dock,#ext:not([hidden])~#dock{display:flex}
+#dock div{flex:1;min-width:0;align-self:center;padding-left:9px}
+#dtitle,#dleft{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dtitle{font-size:15px;font-weight:800}
+#dleft{font-size:13px;font-weight:600;color:#a9acb6;font-variant-numeric:tabular-nums}
+#dock button{border-radius:16px;font-size:16px;font-weight:900;padding:0 14px;white-space:nowrap}
+#dplay{background:#14a552;min-width:92px}
+#dplay.pause{background:#454953}
+#dfade{background:#d5281f}
+#dfade:disabled{background:#1c1e24;color:#6c707b}
+#dock button:active{filter:brightness(.8)}
+#penlist,#extlist{padding-bottom:calc(env(safe-area-inset-bottom) + 88px)}
+#songs{padding-bottom:12px}
+#swap{flex:none;margin-bottom:calc(env(safe-area-inset-bottom) + 82px)}
+#goal{padding-bottom:calc(env(safe-area-inset-bottom) + 82px)}
 /* sideways */
 @media (orientation:landscape) and (max-height:560px){
  #app,#pens,#ext,#goal,#list{padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
@@ -130,7 +148,12 @@ h1{font-size:26px;font-weight:800}
  .song{padding:10px 4px}
  #load{justify-content:safe center;gap:10px;padding:16px max(32px,env(safe-area-inset-left));overflow-y:auto}
  #load .pick{padding:16px}
- #swap{margin-bottom:0!important}
+ #dock{height:54px;padding:6px;border-radius:18px;left:max(14px,env(safe-area-inset-left));right:calc(50% + 8px);bottom:max(8px,env(safe-area-inset-bottom))}
+ #dock button{border-radius:13px;font-size:15px;padding:0 12px}
+ #dplay{min-width:80px}
+ #gkeys{margin-bottom:60px}
+ #extlist{padding-bottom:70px}
+ #swap{margin:0 0 6px calc(50% + 8px)}
 }
 </style>
 </head>
@@ -144,7 +167,7 @@ h1{font-size:26px;font-weight:800}
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
   <div class="row"><button class="pill two" id="openg">Goals</button><button class="pill two" id="openp">Penalties</button><button class="pill two" id="opene">Extras</button><button class="pill two" id="open">Songs</button></div>
 </div>
-<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap" style="margin-bottom:calc(env(safe-area-inset-bottom) + 12px)">Reload songs</button></div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap">Reload songs</button></div>
 <div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div class="row numrow"><b id="num">No number</b><button class="pill" id="clr">Clear</button></div><div id="keys" class="keys"></div><div id="penlist"></div></div>
 <div id="goal" hidden><div class="row"><h1>Goal</h1><button class="pill" id="closeg">Done</button></div>
   <div class="slots"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
@@ -153,6 +176,7 @@ h1{font-size:26px;font-weight:800}
   <button class="big" id="saygoal">ANNOUNCE<small id="sayline"></small></button>
   <button class="pill" id="gclr">Clear</button></div>
 <div id="ext" hidden><div class="row"><h1>Extras</h1><button class="pill" id="closee">Done</button></div><div id="extlist"></div></div>
+<div id="dock"><div><b id="dtitle"></b><span id="dleft"></span></div><button id="dplay">Play</button><button id="dfade" disabled>Drop Puck</button></div>
 <div id="load" hidden>
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
@@ -183,7 +207,7 @@ let key = keyOf(location.hash) || localStorage.getItem("key"), loading = false;
 if (key) localStorage.setItem("key", key);
 async function getPart(name) {
   for (let i = 0; ; i++) {
-    try { const r = await fetch("audio/" + name); if (!r.ok) throw Error("The site answered " + r.status + "."); return await r.arrayBuffer(); }
+    try { const r = await fetch("audio/" + name, {cache: "no-store"}); if (!r.ok) throw Error("The site answered " + r.status + "."); return await r.arrayBuffer(); }
     catch (e) { if (i === 2) throw Error("Lost the connection. Tap to try again."); await new Promise(s => setTimeout(s, 1500)); }
   }
 }
@@ -273,13 +297,23 @@ async function play(song) {
   if (cur) kill(cur, CROSS);
   nextReady = null;
   queue = queue.filter(s => s.id !== song.id);
-  const src = ctx.createBufferSource(), gain = ctx.createGain();
-  src.buffer = buf; src.connect(gain); gain.connect(master);
-  gain.gain.value = 0; src.start(); ramp(gain.gain, 1, 0.3);
-  const d = cur = {song, src, gain, start: ctx.currentTime, dur: buf.duration, lead: false};
-  src.onended = () => { if (cur === d) { cur = null; draw(); } };
+  cur = {song, buf, dur: buf.duration, at: 0, lead: false, paused: false};
+  spin(cur, 0.3);
   played.add(song.id); draw(); warm();
 }
+function spin(d, secs) {              // start, or carry on from d.at
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = d.buf; src.connect(gain); gain.connect(master);
+  gain.gain.value = 0; src.start(0, d.at); ramp(gain.gain, 1, secs);
+  d.src = src; d.gain = gain; d.start = ctx.currentTime - d.at; d.paused = false;
+  src.onended = () => { if (cur === d && d.src === src && !d.paused) { cur = null; draw(); } };
+}
+function pause() {
+  busy++; if (!cur || cur.paused) return;
+  cur.at = Math.min(cur.dur, ctx.currentTime - cur.start); cur.paused = true; cur.lead = false;
+  kill(cur, 0.25); draw();
+}
+function resume() { audio(); if (cur && cur.paused) { spin(cur, 0.25); draw(); } }
 function fade() { busy++; if (!cur) return; kill(cur, FADE); cur = null; draw(); }
 let callNo = 0;
 async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a penalty pauses before its last one              // several clips play back to back as one sentence
@@ -314,18 +348,23 @@ function lit(btn) { document.querySelectorAll(".per,.pb,.eb,#saygoal").forEach(b
 // ---------- screen ----------
 function draw() {
   $("fade").disabled = !cur;
-  $("playtxt").textContent = cur ? "NEXT SONG" : "PLAY";
-  $("playsub").textContent = cur ? "Crossfades into the next one" : "Starts at the good part";
+  const held = !!cur && cur.paused;
+  $("playtxt").textContent = held ? "RESUME" : cur ? "NEXT SONG" : "PLAY";
+  $("playsub").textContent = held ? "Picks up where it paused" : cur ? "Crossfades into the next one" : "Starts at the good part";
   $("title").textContent = cur ? cur.song.title : "Ready";
   $("artist").textContent = cur ? cur.song.artist : meta.songs.length + " songs loaded";
-  if (!cur) { $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
+  $("dplay").textContent = cur && !held ? "Pause" : held ? "Resume" : "Play";
+  $("dplay").classList.toggle("pause", !!cur && !held);
+  $("dfade").disabled = !cur;
+  $("dtitle").textContent = cur ? cur.song.title : "Nothing playing";
+  if (!cur) { $("dleft").textContent = ""; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
 }
 setInterval(() => {
   if (!cur) return;
-  const at = ctx.currentTime - cur.start, left = Math.max(0, cur.dur - at), s = Math.ceil(left);
+  const at = cur.paused ? cur.at : ctx.currentTime - cur.start, left = Math.max(0, cur.dur - at), s = Math.ceil(left);
   $("prog").style.transform = "scaleX(" + Math.min(1, at / cur.dur) + ")";
-  $("left").textContent = (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
-  if (on("auto") && !cur.lead && left < LEAD) { cur.lead = true; play(pick()); }
+  $("left").textContent = $("dleft").textContent = (cur.paused ? "Paused, " : "") + (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
+  if (on("auto") && !cur.paused && !cur.lead && left < LEAD) { cur.lead = true; play(pick()); }
 }, 150);
 const on = id => $(id).getAttribute("aria-checked") === "true";
 function flip(id, v) { $(id).setAttribute("aria-checked", v); localStorage.setItem(id, v); }
@@ -409,8 +448,12 @@ async function refresh() {
   draw();
   if (meta.songs.length) $("load").hidden = true; else showLoad();
 }
-$("play").onclick = () => { const s = pick(); if (s) play(s); };
-$("fade").onclick = fade;
+$("play").onclick = $("dplay").onclick = e => {
+  if (cur && cur.paused) return resume();
+  if (cur && e.currentTarget.id === "dplay") return pause();
+  const s = pick(); if (s) play(s);
+};
+$("fade").onclick = $("dfade").onclick = fade;
 document.querySelectorAll(".per").forEach(b => b.onclick = () => call([meta.calls[b.dataset.p]], b));
 $("open").onclick = () => { list(); $("list").hidden = false; };
 $("openp").onclick = () => { setNum(""); penalties(); $("pens").hidden = false; };
