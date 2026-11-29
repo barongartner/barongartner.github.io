@@ -38,7 +38,7 @@ h1{font-size:26px;font-weight:800}
 .big:active,.per:active{filter:brightness(.8)}
 #play{flex:1.5;background:#14a552}
 #fade{flex:1;background:#d5281f}
-#fade:disabled{background:#22242b;color:#6c707b}
+#fade.idle{background:#22242b;color:#6c707b}
 .lbl{text-align:center;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#a9acb6}
 .pers{display:flex;gap:10px;height:92px}
 .per{flex:1;border-radius:22px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:34px;font-weight:900;line-height:1}
@@ -54,6 +54,14 @@ h1{font-size:26px;font-weight:800}
 .song{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid #23262e;font-size:18px;font-weight:700}
 .song small{display:block;color:#a9acb6;font-size:14px;font-weight:500;margin-top:2px}
 .song.done{color:#8b8f9a}
+.find{position:relative;margin-top:8px}
+#q{display:block;width:100%;height:46px;border:0;border-radius:16px;background:#23262e;color:#fff;font:inherit;font-size:17px;font-weight:600;padding:0 50px 0 16px;outline:0;
+ -webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+#q::placeholder{color:#8b8f9a}
+#q:focus{box-shadow:inset 0 0 0 2px #34e07a}
+#q::-webkit-search-cancel-button{display:none}
+#qx{position:absolute;right:0;top:0;width:50px;height:46px;font-size:18px;color:#c3c6cf}
+#none{padding:20px 4px;color:#a9acb6;font-size:17px;font-weight:600}
 .two{flex:1;padding:0 2px;font-size:15px}
 #pens,#ext,#goal{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
 #penlist,#extlist{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
@@ -64,8 +72,9 @@ h1{font-size:26px;font-weight:800}
 .numrow{padding-top:8px}
 #num{font-size:30px;font-weight:900;color:#6c707b}
 #num.set{color:#fff}
-.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 0 10px;border-bottom:1px solid #23262e}
-.key{height:54px;border-radius:16px;background:#23262e;font-size:24px;font-weight:800}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 0 10px;border-bottom:1px solid #23262e}
+.key{height:50px;border-radius:16px;background:#23262e;font-size:24px;font-weight:800}
+.key:last-child{grid-column:2}
 .key:active{filter:brightness(1.5)}
 .eb{display:block;width:100%;min-height:58px;margin-bottom:8px;border-radius:16px;background:#23262e;font-size:18px;font-weight:700;text-align:left;padding:0 16px}
 .eb.on{background:#ffc53d;color:#000}
@@ -95,13 +104,17 @@ h1{font-size:26px;font-weight:800}
 #dock button{border-radius:16px;font-size:16px;font-weight:900;padding:0 14px;white-space:nowrap}
 #dplay{background:#14a552;min-width:92px}
 #dplay.pause{background:#454953}
-#dfade{background:#d5281f}
-#dfade:disabled{background:#1c1e24;color:#6c707b}
+#dfade{background:#d5281f;min-width:104px}
+#dfade.idle{background:#1c1e24;color:#6c707b}
 #dock button:active{filter:brightness(.8)}
 #penlist,#extlist{padding-bottom:calc(env(safe-area-inset-bottom) + 88px)}
 #songs{padding-bottom:12px}
 #swap{flex:none;margin-bottom:calc(env(safe-area-inset-bottom) + 82px)}
 #goal{padding-bottom:calc(env(safe-area-inset-bottom) + 82px)}
+/* keyboard up on the Songs screen */
+.kb #list{padding-bottom:calc(var(--kb,0px) + 76px)!important}
+.kb #swap{display:none}
+.kb #dock{bottom:calc(var(--kb,0px) + 6px)}
 /* sideways */
 @media (orientation:landscape) and (max-height:560px){
  #app,#pens,#ext,#goal,#list{padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
@@ -123,23 +136,35 @@ h1{font-size:26px;font-weight:800}
  .bar{margin-top:6px}
  .big{font-size:34px}
  .per{font-size:28px;padding:0}
- #pens:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr)}
+ #pens:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
  #pens>:nth-child(1){grid-area:1/1}
  #pens>:nth-child(2){grid-area:2/1;padding:0}
  #pens>:nth-child(3){grid-area:3/1;align-content:start;border:0;padding:4px 0 0}
  #penlist{grid-area:1/2/4/3;padding:0}
- #goal:not([hidden]){display:grid;gap:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+ #goal:not([hidden]){display:grid;gap:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto}
  #goal>:nth-child(1){grid-area:1/1/2/3}
- #goal>:nth-child(2){grid-area:2/1}
- #goal>:nth-child(3){grid-area:3/1/5/2;align-content:stretch;border:0;padding:0}
- #goal>:nth-child(4){grid-area:2/2}
- .kind{height:72px}
- #goal>:nth-child(5){grid-area:3/2}
- #goal>:nth-child(6){grid-area:4/2}
+ #goal>:nth-child(2){grid-area:2/2}
+ #goal>:nth-child(3){grid-area:2/1/6/2;align-content:stretch;border:0;padding:0}
+ #goal>:nth-child(4){grid-area:3/2}
+ .kind{height:52px}
+ #goal>:nth-child(5){grid-area:4/2}
+ #goal>:nth-child(6){grid-area:5/2}
  .slot{height:72px;font-size:26px}
  .kind{font-size:14px}
  #gkeys .key{height:auto;min-height:44px}
- #pens .key{height:48px}
+ #pens>:nth-child(3){align-content:stretch;margin-bottom:60px}
+ #pens .key{height:auto;min-height:40px}
+ /* Songs: title, search and Auto next share one row so there is room above the keyboard */
+ #list:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto}
+ #list>:nth-child(1){display:contents}
+ #list h1{grid-area:1/1;align-self:center}
+ #close{grid-area:1/4}
+ .find{grid-area:1/2;margin:0}
+ #q,#qx{height:40px}
+ #list>:nth-child(3){grid-area:1/3}
+ #songs{grid-area:2/1/3/5}
+ #swap{grid-area:3/1/4/5}
+ .kb #list{padding-bottom:calc(var(--kb,0px) + 64px)!important}
  #saygoal{font-size:32px}
  #extlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-content:start}
  .eb{min-height:52px;margin:0}
@@ -162,12 +187,12 @@ h1{font-size:26px;font-weight:800}
   <div class="row"><h1>Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
   <div class="card"><div id="title">Ready</div><div class="sub"><span id="artist"></span><span id="left"></span></div><div class="bar"><b id="prog"></b></div></div>
   <button class="big" id="play"><span id="playtxt">PLAY</span><small id="playsub">Starts at the good part</small></button>
-  <button class="big" id="fade" disabled>FADE OUT<small>Puck's dropping</small></button>
+  <button class="big idle" id="fade">FADE OUT<small id="fadesub">Puck's dropping</small></button>
   <div class="lbl">1 MINUTE REMAINING</div>
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
   <div class="row"><button class="pill two" id="openg">Goals</button><button class="pill two" id="openp">Penalties</button><button class="pill two" id="opene">Extras</button><button class="pill two" id="open">Songs</button></div>
 </div>
-<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap">Reload songs</button></div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="find"><input id="q" type="search" placeholder="Search songs or artists" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs"><button id="qx" aria-label="Clear search" hidden>&#10005;</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap">Reload songs</button></div>
 <div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div class="row numrow"><b id="num">No number</b><button class="pill" id="clr">Clear</button></div><div id="keys" class="keys"></div><div id="penlist"></div></div>
 <div id="goal" hidden><div class="row"><h1>Goal</h1><button class="pill" id="closeg">Done</button></div>
   <div class="slots"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
@@ -176,7 +201,7 @@ h1{font-size:26px;font-weight:800}
   <button class="big" id="saygoal">ANNOUNCE<small id="sayline"></small></button>
   <button class="pill" id="gclr">Clear</button></div>
 <div id="ext" hidden><div class="row"><h1>Extras</h1><button class="pill" id="closee">Done</button></div><div id="extlist"></div></div>
-<div id="dock"><div><b id="dtitle"></b><span id="dleft"></span></div><button id="dplay">Play</button><button id="dfade" disabled>Drop Puck</button></div>
+<div id="dock"><div><b id="dtitle"></b><span id="dleft"></span></div><button id="dplay">Play</button><button id="dfade" class="idle">Drop Puck</button></div>
 <div id="load" hidden>
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
@@ -189,7 +214,7 @@ h1{font-size:26px;font-weight:800}
 "use strict";
 const $ = id => document.getElementById(id);
 const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 3.5;
-let ctx, master, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, nextReady = null, caller = null, lock = null;
+let ctx, deck, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, pend = 0, nextReady = null, caller = null, lock = null;
 
 // ---------- storage: the pack lives on the phone, nothing is fetched ----------
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -259,21 +284,74 @@ async function loadAll() {
 
 // ---------- audio ----------
 function audio() {
+  if (ctx && ctx.state === "closed") ctx = null;
   if (!ctx) {
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.connect(ctx.destination);
+    deck = newDeck();
   }
-  if (ctx.state !== "running") ctx.resume();
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
 }
+// Everything audible goes through one deck: music -> out -> speaker, voice -> out -> speaker. Stop throws the whole
+// deck away, so it reaches every source, including one nothing points at any more.
+const dying = new Set();
+function newDeck() {
+  const d = {ctx, out: ctx.createGain(), music: ctx.createGain(), live: new Set()};
+  d.music.connect(d.out); d.out.connect(ctx.destination);
+  return d;
+}
+function track(src, gain) {
+  const n = {src, gain, deck}; deck.live.add(n);
+  src.addEventListener("ended", () => drop(n));
+  return n;
+}
+function drop(n) { n.deck.live.delete(n); for (const x of [n.src, n.gain]) if (x) try { x.disconnect(); } catch (e) {} }
+function cut(n) { try { n.src.stop(); } catch (e) {} drop(n); }
+// Unplugging needs no audio clock, so it works while iOS has the sound interrupted and the clock stands still.
+function cutDeck(d) { dying.delete(d); try { d.out.disconnect(); } catch (e) {} for (const n of [...d.live]) cut(n); draw(); }
+function closeSound() {
+  for (const d of [...dying]) cutDeck(d);
+  if (deck) cutDeck(deck);
+  const c = ctx; ctx = deck = null;
+  try { if (c && c.state !== "closed") c.close().catch(() => {}); } catch (e) {}
+}
+let stopAt = 0;
+function stopAll(secs, tell) {
+  const idle = !cur && !caller && !pend, again = idle && dying.size && performance.now() - stopAt > 700;
+  busy++; callNo++; pend = 0;
+  if (tell !== false) shout("stop");
+  cur = caller = null; lit(null);
+  if (again || !secs) { closeSound(); draw(); return; }     // still fading and tapped again: kill the sound outright
+  if (!deck || !deck.live.size) { draw(); return; }
+  const d = deck; stopAt = performance.now(); deck = newDeck(); dying.add(d);
+  const t = d.ctx.currentTime;
+  try { ramp(d.out.gain, 0, secs); } catch (e) {}
+  for (const n of d.live) try { n.src.stop(t + secs + 0.1); } catch (e) {}
+  setTimeout(() => {                                         // real time, not audio time
+    cutDeck(d);
+    // The clock never moved: interrupted or broken. Start clean on the next tap.
+    if (d.ctx === ctx && !cur && !caller && !pend && !deck.live.size && d.ctx.currentTime === t) closeSound();
+  }, secs * 1000 + 250);
+  draw();
+}
+// Another copy of this page on the same phone: only one may make sound, and Stop in any of them stops them all.
+const ME = Math.random();
+let wire = null;
+try { wire = new BroadcastChannel("rinkaux"); wire.onmessage = e => { if (e.data.me !== ME) stopAll(0.3, false); }; } catch (e) {}
+function shout(what) { try { if (wire) wire.postMessage({me: ME, what}); } catch (e) {} }
+shout("open");      // a leftover copy that outlived its screen goes quiet when the app is opened again
+// Fires when the page is closed or left, not when the screen locks.
+addEventListener("pagehide", () => stopAll(0, false));
 async function decode(x) { const b = await get(ckey(x)); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
 function ramp(param, to, secs) {
   const t = ctx.currentTime, v = param.value;
   param.cancelScheduledValues(t); param.setValueAtTime(v, t); param.linearRampToValueAtTime(to, t + secs);
 }
 function kill(d, secs) {
-  ramp(d.gain.gain, 0, secs);
+  const n = d.node;
+  try { ramp(d.gain.gain, 0, secs); } catch (e) {}
   try { d.src.stop(ctx.currentTime + secs + 0.1); } catch (e) {}
+  setTimeout(() => cut(n), secs * 1000 + 400);
 }
 function pick() {
   if (!queue.length) {
@@ -289,11 +367,13 @@ async function warm() {               // decode the next song early so PLAY is i
 }
 async function play(song) {
   audio();
-  const mine = ++busy;                // a newer tap, or FADE, cancels an older one still decoding
+  const mine = pend = ++busy;         // a newer tap, or FADE, cancels an older one still decoding
+  draw();
   let buf;
   try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song); }
-  catch (e) { $("title").textContent = "Couldn't play " + song.title; return; }
+  catch (e) { if (mine === busy) { pend = 0; draw(); $("title").textContent = "Couldn't play " + song.title; } return; }
   if (mine !== busy) return;
+  pend = 0; audio(); shout("play");
   if (cur) kill(cur, CROSS);
   nextReady = null;
   queue = queue.filter(s => s.id !== song.id);
@@ -303,36 +383,39 @@ async function play(song) {
 }
 function spin(d, secs) {              // start, or carry on from d.at
   const src = ctx.createBufferSource(), gain = ctx.createGain();
-  src.buffer = d.buf; src.connect(gain); gain.connect(master);
+  src.buffer = d.buf; src.connect(gain); gain.connect(deck.music);
+  d.src = src; d.gain = gain; d.node = track(src, gain);      // tracked before it can make a sound
   gain.gain.value = 0; src.start(0, d.at); ramp(gain.gain, 1, secs);
-  d.src = src; d.gain = gain; d.start = ctx.currentTime - d.at; d.paused = false;
+  d.start = ctx.currentTime - d.at; d.paused = false;
   src.onended = () => { if (cur === d && d.src === src && !d.paused) { cur = null; draw(); } };
 }
 function pause() {
-  busy++; if (!cur || cur.paused) return;
+  busy++; pend = 0; if (!cur || cur.paused) return;
   cur.at = Math.min(cur.dur, ctx.currentTime - cur.start); cur.paused = true; cur.lead = false;
   kill(cur, 0.25); draw();
 }
-function resume() { audio(); if (cur && cur.paused) { spin(cur, 0.25); draw(); } }
-function fade() { busy++; if (!cur) return; kill(cur, FADE); cur = null; draw(); }
+function resume() { audio(); if (cur && cur.paused) { shout("play"); spin(cur, 0.25); draw(); } }
+function fade() { stopAll(FADE); }
 let callNo = 0;
 async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a penalty pauses before its last one              // several clips play back to back as one sentence
   parts = parts.filter(Boolean); if (!parts.length) return;
   audio();
   const mine = ++callNo;
   let bufs; try { bufs = await Promise.all(parts.map(c => decode(c))); } catch (e) { return; }
-  if (mine !== callNo) return;                 // a newer call was tapped while this one loaded
-  if (caller) { caller.last.onended = null; caller.all.forEach(s => { try { s.stop(); } catch (e) {} }); }
-  lit(btn); ramp(master.gain, DUCK, 0.35);
+  if (mine !== callNo) return;                 // a newer call, or Stop, was tapped while this one loaded
+  audio(); shout("call");
+  if (caller) caller.all.forEach(cut);
+  lit(btn); ramp(deck.music.gain, DUCK, 0.35);
   let at = ctx.currentTime + 0.35;
   const all = bufs.map((buf, i) => {
-    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(at);
-    at += buf.duration + ((gaps ? gaps.includes(i) : i === bufs.length - 2) ? 0.18 : 0.02); return s;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(deck.out); const n = track(s); s.start(at);
+    at += buf.duration + ((gaps ? gaps.includes(i) : i === bufs.length - 2) ? 0.18 : 0.02); return n;
   });
-  const me = caller = {all, last: all[all.length - 1]};
-  me.last.onended = () => { if (caller !== me) return; caller = null; ramp(master.gain, 1, 0.8); lit(null); };
+  const me = caller = {all};
+  all[all.length - 1].src.onended = () => { if (caller !== me) return; caller = null; ramp(deck.music.gain, 1, 0.8); lit(null); draw(); };
+  draw();
 }
-function stopCall() { callNo++; if (!caller) return; caller.last.onended = null; caller.all.forEach(s => { try { s.stop(); } catch (e) {} }); caller = null; ramp(master.gain, 1, 0.8); lit(null); }
+function stopCall() { callNo++; if (!caller) return; const all = caller.all; caller = null; all.forEach(cut); ramp(deck.music.gain, 1, 0.8); lit(null); draw(); }
 function extras() {
   const box = $("extlist"); box.textContent = ""; let g = "";
   for (const x of meta.extras || []) {
@@ -347,7 +430,11 @@ function lit(btn) { document.querySelectorAll(".per,.pb,.eb,#saygoal").forEach(b
 
 // ---------- screen ----------
 function draw() {
-  $("fade").disabled = !cur;
+  const tail = !cur && !caller && !pend && dying.size > 0, off = !cur && !caller && !pend && !tail;
+  // Never really disabled: Stop has to work even when this page thinks nothing is playing.
+  for (const id of ["fade", "dfade"]) $(id).classList.toggle("idle", off);
+  $("fadesub").textContent = tail ? "Tap again to cut it dead" : "Puck's dropping";
+  $("dfade").textContent = tail ? "Cut It" : "Drop Puck";
   const held = !!cur && cur.paused;
   $("playtxt").textContent = held ? "RESUME" : cur ? "NEXT SONG" : "PLAY";
   $("playsub").textContent = held ? "Picks up where it paused" : cur ? "Crossfades into the next one" : "Starts at the good part";
@@ -355,12 +442,11 @@ function draw() {
   $("artist").textContent = cur ? cur.song.artist : meta.songs.length + " songs loaded";
   $("dplay").textContent = cur && !held ? "Pause" : held ? "Resume" : "Play";
   $("dplay").classList.toggle("pause", !!cur && !held);
-  $("dfade").disabled = !cur;
   $("dtitle").textContent = cur ? cur.song.title : "Nothing playing";
   if (!cur) { $("dleft").textContent = ""; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
 }
 setInterval(() => {
-  if (!cur) return;
+  if (!cur || !ctx) return;
   const at = cur.paused ? cur.at : ctx.currentTime - cur.start, left = Math.max(0, cur.dur - at), s = Math.ceil(left);
   $("prog").style.transform = "scaleX(" + Math.min(1, at / cur.dur) + ")";
   $("left").textContent = $("dleft").textContent = (cur.paused ? "Paused, " : "") + (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
@@ -379,14 +465,41 @@ function list() {
   for (const s of meta.songs) {
     const b = document.createElement("button"), a = document.createElement("small");
     b.className = "song" + (played.has(s.id) ? " done" : ""); b.textContent = s.title; a.textContent = s.artist; b.append(a);
-    b.onclick = () => { $("list").hidden = true; play(s); };
+    b.onclick = () => { closeList(); play(s); };
+    b.hay = squash(s.title + " " + s.artist); b.hay += "|" + b.hay.replace(/ /g, "");
     box.append(b);
   }
+  const none = document.createElement("p"); none.id = "none"; none.textContent = "No songs match."; box.append(none);
+  search();
+}
+// Case, accents, apostrophes and punctuation don't count: "dont" finds "Don't", "acdc" and "ac dc" both find AC/DC.
+const squash = t => t.normalize("NFD").replace(/[\u0300-\u036f'\u2018\u2019`.]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+function search() {
+  const words = squash($("q").value).split(" ").filter(Boolean); let n = 0;
+  for (const b of document.querySelectorAll(".song")) { b.hidden = !words.every(w => b.hay.includes(w)); if (!b.hidden) n++; }
+  $("none").hidden = n > 0; $("qx").hidden = !$("q").value;
+}
+function closeList() { $("q").blur(); $("list").hidden = true; }
+$("q").oninput = () => { search(); $("songs").scrollTop = 0; };
+$("q").onkeydown = e => { if (e.key === "Enter") $("q").blur(); };
+$("qx").onclick = () => { $("q").value = ""; search(); $("songs").scrollTop = 0; $("q").focus(); };
+$("songs").addEventListener("touchmove", () => $("q").blur(), {passive: true});
+$("q").onblur = () => scrollTo(0, 0);                    // iOS leaves the page shifted after the keyboard
+// Keep the list and the Drop Puck bar above the iPhone keyboard.
+if (window.visualViewport) {
+  const fit = () => {
+    const v = visualViewport, kb = document.activeElement === $("q") ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0;
+    document.documentElement.style.setProperty("--kb", kb + "px"); document.documentElement.classList.toggle("kb", kb > 80);
+  };
+  visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit); $("q").addEventListener("blur", fit);
 }
 let num = "";
 const numClip = () => (meta.nums || {})[num === "00" ? num : num.replace(/^0/, "")];
 function setNum(n) { num = n; $("num").textContent = n ? "#" + n : "No number"; $("num").classList.toggle("set", !!n); }
-for (const d of "1234567890") { const b = document.createElement("button"); b.className = "key"; b.textContent = d; b.onclick = () => setNum(num.length > 1 ? d : num + d); $("keys").append(b); }
+function keypad(box, press) {          // 789 / 456 / 123 / 0 under the 2
+  for (const d of "7894561230") { const b = document.createElement("button"); b.className = "key"; b.textContent = d; b.onclick = () => press(d); box.append(b); }
+}
+keypad($("keys"), d => setNum(num.length > 1 ? d : num + d));
 $("clr").onclick = () => setNum("");
 // ---------- goals ----------
 let slots = ["", "", ""], sel = 0, kind = "Goal Scored";
@@ -410,7 +523,7 @@ function goalParts() {
   else { p.push(gp("Goal Assisted"), gp("By " + a[0])); if (a[1]) p.push(gp("Goal And"), gp("And " + a[1])); }
   return p;
 }
-for (const d of "1234567890") { const b = document.createElement("button"); b.className = "key"; b.textContent = d; b.onclick = () => { slots[sel] = slots[sel].length > 1 ? d : slots[sel] + d; goalDraw(); }; $("gkeys").append(b); }
+keypad($("gkeys"), d => { slots[sel] = slots[sel].length > 1 ? d : slots[sel] + d; goalDraw(); });
 document.querySelectorAll(".slot").forEach((b, i) => b.onclick = () => { sel = i; goalDraw(); });
 document.querySelectorAll(".kind").forEach(b => b.onclick = () => { kind = b.dataset.k; goalDraw(); });
 $("gclr").onclick = goalClear;
@@ -453,21 +566,26 @@ $("play").onclick = $("dplay").onclick = e => {
   if (cur && e.currentTarget.id === "dplay") return pause();
   const s = pick(); if (s) play(s);
 };
-$("fade").onclick = $("dfade").onclick = fade;
+// Stop acts the moment a finger lands. A tap that slides a little never becomes a click on iOS, so a click alone can miss.
+for (const b of [$("fade"), $("dfade")]) {
+  let down = false;
+  b.onpointerdown = () => { down = true; fade(); };
+  b.onclick = e => { if (down) down = false; else fade(); };      // keyboard and VoiceOver only send the click
+}
 document.querySelectorAll(".per").forEach(b => b.onclick = () => call([meta.calls[b.dataset.p]], b));
-$("open").onclick = () => { list(); $("list").hidden = false; };
+$("open").onclick = () => { $("q").value = ""; list(); $("list").hidden = false; };
 $("openp").onclick = () => { setNum(""); penalties(); $("pens").hidden = false; };
 $("opene").onclick = () => { extras(); $("ext").hidden = false; };
 $("closee").onclick = () => $("ext").hidden = true;
 $("closep").onclick = () => $("pens").hidden = true;
-$("close").onclick = () => $("list").hidden = true;
-$("swap").onclick = () => { $("list").hidden = true; $("load").hidden = false; loadAll(); };
+$("close").onclick = closeList;
+$("swap").onclick = () => { closeList(); $("load").hidden = false; loadAll(); };
 $("get").onclick = loadAll;
 $("back").onclick = () => { $("load").hidden = true; };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
 $("auto").onclick = () => flip("auto", !on("auto"));
 for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
-document.addEventListener("visibilitychange", () => { wake(); if (ctx && document.visibilityState === "visible" && ctx.state !== "running") ctx.resume(); });
+document.addEventListener("visibilitychange", () => { wake(); if (ctx && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
 document.addEventListener("pointerdown", () => { audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 openDB().then(d => { db = d; return refresh(); }).catch(() => { showLoad(); $("msg").textContent = "This browser won't store the songs."; });
