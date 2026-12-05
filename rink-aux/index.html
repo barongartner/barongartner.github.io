@@ -206,6 +206,15 @@ h1{font-size:26px;font-weight:800}
  #extlist{padding-bottom:70px}
  #swap{margin:0 0 6px calc(50% + 8px)}
 }
+/* iOS 26 sizes a Home Screen app short by the status bar height and leaves a black strip at the bottom.
+   100lvh is the full screen there, so the screens and the Play bar are measured from the top instead. */
+html.home,html.home body,.home #app{height:100lvh}
+.home #pens,.home #ext,.home #goal,.home #list,.home #load{bottom:auto;height:100lvh}
+.home #dock{bottom:auto;top:calc(100lvh - env(safe-area-inset-bottom) - 72px)}
+.home.kb #dock{top:auto}
+@media (orientation:landscape) and (max-height:560px){
+ .home #dock{top:calc(100lvh - max(8px,env(safe-area-inset-bottom)) - 54px)}
+}
 </style>
 </head>
 <body>
@@ -245,6 +254,7 @@ h1{font-size:26px;font-weight:800}
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("home");
 const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 3.5;
 let ctx, deck, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, pend = 0, nextReady = null, caller = null, lock = null;
 
@@ -663,7 +673,7 @@ for (const m of MINS) {
   b.onclick = () => { mins = m; penalties(); }; $("mins").append(b);
 }
 // ---------- updates, new songs, team codes ----------
-const BUILD = 12;                                   // same number as CACHE in sw.js
+const BUILD = 13;                                   // same number as CACHE in sw.js
 const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the dashboard
 let reg = null, fresh = false, touched = false, missing = 0, more = 0, seen = 0, app = {}, team = null;
 try { team = JSON.parse(localStorage.getItem("team")); app = JSON.parse(localStorage.getItem("app")) || {}; } catch (e) {}
