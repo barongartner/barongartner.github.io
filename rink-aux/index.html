@@ -61,21 +61,39 @@ h1{font-size:26px;font-weight:800}
 #q:focus{box-shadow:inset 0 0 0 2px #34e07a}
 #q::-webkit-search-cancel-button{display:none}
 #qx{position:absolute;right:0;top:0;width:50px;height:46px;font-size:18px;color:#c3c6cf}
+.ver{padding:14px 4px;color:#8b8f9a;font-size:14px;font-weight:600}
 #none{padding:20px 4px;color:#a9acb6;font-size:17px;font-weight:600}
 .two{flex:1;padding:0 2px;font-size:15px}
 #pens,#ext,#goal{position:fixed;inset:0;background:#0b0c10;z-index:4;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
+#pens{gap:8px}
 #penlist,#extlist{flex:1;overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch}
-.pen{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #23262e}
-.pen span{flex:1;font-size:17px;font-weight:700;line-height:1.15}
-.pb{min-width:58px;height:56px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:19px;font-weight:900;padding:0 10px}
-.pb small{font-size:11px;font-weight:800}
-.numrow{padding-top:8px}
-#num{font-size:30px;font-weight:900;color:#6c707b}
-#num.set{color:#fff}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 0 10px;border-bottom:1px solid #23262e}
-.key{height:50px;border-radius:16px;background:#23262e;font-size:24px;font-weight:800}
-.key:last-child{grid-column:2}
+/* penalties: number on the left, keypad beside it, then minutes, then one big tile per penalty */
+.pad{display:flex;gap:10px;padding-top:6px}
+.jersey{flex:none;width:31%;border-radius:20px;background:#17191f;border:3px solid #23262e;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.jersey small{font-size:12px;font-weight:800;letter-spacing:1.2px;color:#a9acb6}
+.jersey b{font-size:46px;font-weight:900;line-height:1.05;color:#4a4e58;font-variant-numeric:tabular-nums}
+.jersey.set{border-color:#ffc53d}
+.jersey.set b{color:#fff}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#keys{flex:1}
+.key{height:48px;border-radius:14px;background:#23262e;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.key.fn{background:#17191f;color:#a9acb6;font-size:16px;font-weight:700}
 .key:active{filter:brightness(1.5)}
+.mins{display:flex;gap:7px;padding-top:4px}
+.min{flex:1;height:46px;border-radius:14px;background:#23262e;font-size:20px;font-weight:900}
+.min small{font-size:11px;font-weight:800;color:#a9acb6}
+.min.sel{background:#ffc53d;color:#000}
+.min.sel small{color:#000}
+.line{font-size:15px;font-weight:700;color:#a9acb6;padding:2px 2px 0}
+#penlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:7px;align-content:start}
+.pt{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:62px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:16px;font-weight:800;line-height:1.15;text-align:left;padding:7px 12px}
+.pt small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#c9a64e}
+.pt:disabled{background:#15161b;border-color:#23262e;color:#5b5f69}
+.pt:disabled small{color:#4a4e58}
+.pt.on{background:#ffc53d;color:#000}
+.pt.on small{color:#000}
+.pt:active,.min:active{filter:brightness(.8)}
+#goal .keys{padding:2px 0 4px}
 .eb{display:block;width:100%;min-height:58px;margin-bottom:8px;border-radius:16px;background:#23262e;font-size:18px;font-weight:700;text-align:left;padding:0 16px}
 .eb.on{background:#ffc53d;color:#000}
 .eb:active{filter:brightness(1.3)}
@@ -90,8 +108,11 @@ h1{font-size:26px;font-weight:800}
 #saygoal{flex:1;background:#14a552;font-size:40px;padding:0 10px}
 #saygoal:disabled{background:#22242b;color:#6c707b}
 #saygoal.on{background:#ffc53d;color:#000}
-.pb.on{background:#ffc53d;color:#000}
-.pb:active{filter:brightness(.8)}
+#strip{min-height:44px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:16px;font-weight:800;padding:6px 14px;overflow-wrap:anywhere}
+#code{height:60px;border:0;border-radius:18px;background:#23262e;color:#fff;font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:2px;outline:0;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#code::placeholder{color:#6c707b}
+.cutoff #play,.cutoff #dplay{background:#ffc53d!important;color:#000}
+.cutoff #left,.cutoff #dleft{color:#ffc53d}
 #msg{color:#ff8079;font-weight:700;min-height:22px}
 /* floats over every screen but the main one */
 #dock{display:none;position:fixed;z-index:4;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);height:64px;padding:7px;gap:7px;
@@ -129,6 +150,7 @@ h1{font-size:26px;font-weight:800}
  #app>:nth-child(5){grid-area:3/1}
  #app>:nth-child(6){grid-area:4/1;height:auto;min-height:0}
  #app>:nth-child(7){grid-area:5/1/6/4}
+ #app>:nth-child(8){grid-area:6/1/7/4;min-height:38px}
  #app>.row:first-child h1{display:none}
  #app>.row:first-child .sw{width:100%;justify-content:space-between;padding:0 4px}
  .sw i{flex:none}
@@ -138,9 +160,15 @@ h1{font-size:26px;font-weight:800}
  .per{font-size:28px;padding:0}
  #pens:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
  #pens>:nth-child(1){grid-area:1/1}
- #pens>:nth-child(2){grid-area:2/1;padding:0}
- #pens>:nth-child(3){grid-area:3/1;align-content:start;border:0;padding:4px 0 0}
- #penlist{grid-area:1/2/4/3;padding:0}
+ #pens>:nth-child(2){grid-area:2/1/4/2;padding:0 0 62px;min-height:0}
+ #pens>:nth-child(3){grid-area:1/2;padding:0}
+ #pens>:nth-child(4){grid-area:2/2}
+ #penlist{grid-area:3/2;padding:0 0 10px}
+ .jersey b{font-size:38px}
+ #keys{grid-auto-rows:minmax(0,1fr)}
+ #pens .key{height:auto;min-height:36px}
+ .min{height:40px}
+ .pt{min-height:52px}
  #goal:not([hidden]){display:grid;gap:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto}
  #goal>:nth-child(1){grid-area:1/1/2/3}
  #goal>:nth-child(2){grid-area:2/2}
@@ -152,8 +180,6 @@ h1{font-size:26px;font-weight:800}
  .slot{height:72px;font-size:26px}
  .kind{font-size:14px}
  #gkeys .key{height:auto;min-height:44px}
- #pens>:nth-child(3){align-content:stretch;margin-bottom:60px}
- #pens .key{height:auto;min-height:40px}
  /* Songs: title, search and Auto next share one row so there is room above the keyboard */
  #list:not([hidden]){display:grid;gap:6px 16px;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto}
  #list>:nth-child(1){display:contents}
@@ -191,9 +217,14 @@ h1{font-size:26px;font-weight:800}
   <div class="lbl">1 MINUTE REMAINING</div>
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
   <div class="row"><button class="pill two" id="openg">Goals</button><button class="pill two" id="openp">Penalties</button><button class="pill two" id="opene">Extras</button><button class="pill two" id="open">Songs</button></div>
+  <button id="strip" hidden></button>
 </div>
-<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="find"><input id="q" type="search" placeholder="Search songs or artists" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs"><button id="qx" aria-label="Clear search" hidden>&#10005;</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap">Reload songs</button></div>
-<div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div><div class="row numrow"><b id="num">No number</b><button class="pill" id="clr">Clear</button></div><div id="keys" class="keys"></div><div id="penlist"></div></div>
+<div id="list" hidden><div class="row"><h1>Songs</h1><button class="pill" id="close">Done</button></div><div class="find"><input id="q" type="search" placeholder="Search songs or artists" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs"><button id="qx" aria-label="Clear search" hidden>&#10005;</button></div><div class="row" style="justify-content:flex-end"><button class="sw" id="auto" role="switch" aria-checked="true">Auto next<i></i></button></div><div id="songs"></div><button class="pill" id="swap">Update app and songs</button></div>
+<div id="pens" hidden><div class="row"><h1>Penalties</h1><button class="pill" id="closep">Done</button></div>
+  <div class="pad"><div class="jersey" id="jersey"><small>PLAYER</small><b id="num">#</b></div><div id="keys" class="keys"></div></div>
+  <div class="mins" id="mins"></div>
+  <div class="line" id="penline"></div>
+  <div id="penlist"></div></div>
 <div id="goal" hidden><div class="row"><h1>Goal</h1><button class="pill" id="closeg">Done</button></div>
   <div class="slots"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
   <div id="gkeys" class="keys"></div>
@@ -206,6 +237,7 @@ h1{font-size:26px;font-weight:800}
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
   <div class="bar" id="lb" hidden><b id="lp"></b></div>
+  <input id="code" hidden placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Team code">
   <button class="pick" id="get">Load everything</button>
   <p id="msg"></p>
   <button class="pill" id="back" hidden>Back</button>
@@ -221,9 +253,25 @@ const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.o
 async function openDB() {
   const r = indexedDB.open("rinkaux", 1);
   r.onupgradeneeded = () => r.result.createObjectStore("f");
-  return req(r);
+  const d = await req(r);
+  d.onclose = () => { if (db === d) db = null; };
+  d.onversionchange = () => { d.close(); if (db === d) db = null; };
+  return d;
 }
-const get = k => req(db.transaction("f").objectStore("f").get(k));
+// iOS drops the connection to the saved songs when it feels like it. Reopen it and try again instead of giving up.
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error("The saved songs didn't answer.")), ms))]);
+let opening = null;
+const conn = () => db ? Promise.resolve(db) : opening || (opening = within(openDB(), 4000).then(d => db = d).finally(() => opening = null));
+async function retry(job) {
+  for (let i = 0; ; i++) {
+    const was = db;
+    try { return await within(conn().then(job), 4000); }
+    catch (e) { if (i === 2) throw e; if (db === was) db = null; try { if (was) was.close(); } catch (x) {} }
+  }
+}
+const get = k => retry(d => req(d.transaction("f").objectStore("f").get(k)));
+const keys = async () => new Set(await retry(d => req(d.transaction("f").objectStore("f").getAllKeys())));
+const mb = n => Math.max(1, Math.round(n / 1e6));
 
 const KEY_RE = /[#&]k=([A-Za-z0-9_-]{43})/;
 const keyOf = s => (KEY_RE.exec(s) || [])[1];
@@ -244,24 +292,33 @@ async function unlock(k, name) {
   try { return await crypto.subtle.decrypt({name: "AES-GCM", iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name)}, k, b.slice(12)); }
   catch (e) { throw Error("That key doesn't unlock the songs."); }
 }
+// What the site has against what this phone has. A file only counts as saved if every clip in it is still here.
+async function compare() {
+  const info = await fetch("audio/pack.json", {cache: "no-store"}).then(r => r.json()).catch(() => { throw Error("No connection. Get signal, then tap to try again."); });
+  const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const m = JSON.parse(new TextDecoder().decode(await unlock(k, info.index)));
+  const byFile = new Map(); for (const x of clips(m)) { if (!byFile.has(x.file)) byFile.set(x.file, []); byFile.get(x.file).push(x); }
+  const have = await keys();
+  const todo = m.files.filter(f => !have.has("F:" + f.name) || (byFile.get(f.name) || []).some(x => !have.has(ckey(x))));
+  return {info, k, m, byFile, have, todo, total: todo.reduce((s, f) => s + f.size, 0) || 1};
+}
 // Each file is saved as it arrives, so a dropped connection resumes and an update only fetches what is new.
 async function loadAll() {
-  if (loading) return; loading = true;
+  if (loading) return false; loading = true; let ok = false;
   $("get").hidden = $("back").hidden = true; $("lb").hidden = false; $("msg").textContent = "Loading songs. Keep this open.";
   try {
     if (!key) throw Error("This link is missing its key. Open the full link you were sent.");
-    const info = await fetch("audio/pack.json", {cache: "no-store"}).then(r => r.json()).catch(() => { throw Error("No connection. Get signal, then tap to try again."); });
-    const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
-    const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-    const m = JSON.parse(new TextDecoder().decode(await unlock(k, info.index)));
-    const byFile = new Map(); for (const x of clips(m)) { if (!byFile.has(x.file)) byFile.set(x.file, []); byFile.get(x.file).push(x); }
-    const have = new Set(await req(db.transaction("f").objectStore("f").getAllKeys()));
-    const todo = m.files.filter(f => !have.has("F:" + f.name)), total = todo.reduce((s, f) => s + f.size, 0) || 1;
+    const {info, k, m, byFile, have, todo, total} = await compare();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate().catch(() => null);
+    const room = est && est.quota ? est.quota - est.usage : Infinity;
+    if (room < total * 1.05) throw Error("Not enough space. Free up " + mb(total * 1.05 - room) + " MB on this phone, then tap to try again.");
     let done = 0, next = 0;
     const worker = async () => {
       while (next < todo.length) {
         const f = todo[next++], plain = await unlock(k, f.name);
-        const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
+        const t = (await conn()).transaction("f", "readwrite"), s = t.objectStore("f");
         for (const x of byFile.get(f.name)) s.put(plain.slice(x.off, x.off + x.len), ckey(x));
         s.put(1, "F:" + f.name);
         await commit(t);
@@ -271,19 +328,21 @@ async function loadAll() {
     };
     const results = await Promise.allSettled([worker(), worker(), worker()]);
     const bad = results.find(r => r.status === "rejected"); if (bad) { next = todo.length; throw bad.reason; }
-    const t = db.transaction("f", "readwrite"), s = t.objectStore("f");
+    const t = (await conn()).transaction("f", "readwrite"), s = t.objectStore("f");
     s.put(m, "meta");                          // switches to the new set only once every piece is saved
-    const live = new Set(["meta", ...m.files.map(f => "F:" + f.name), ...clips(m).map(ckey)]);
+    s.put(info.index, "index");
+    const live = new Set(["meta", "index", ...m.files.map(f => "F:" + f.name), ...clips(m).map(ckey)]);
     for (const old of have) if (!live.has(old)) s.delete(old);
     await commit(t);
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-    await refresh(); $("msg").textContent = "";
+    await refresh(); $("msg").textContent = ""; ok = true;
   } catch (e) { $("msg").textContent = e.message; $("back").hidden = !meta.songs.length; }
   loading = false; $("get").hidden = false; $("lb").hidden = true; $("lp").style.transform = "scaleX(0)";
+  return ok;
 }
 
 // ---------- audio ----------
 function audio() {
+  if (sick) { sick = false; closeSound(); }      // the sound was cut off: a fresh start, from a tap, always comes back
   if (ctx && ctx.state === "closed") ctx = null;
   if (!ctx) {
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
@@ -315,12 +374,32 @@ function closeSound() {
   const c = ctx; ctx = deck = null;
   try { if (c && c.state !== "closed") c.close().catch(() => {}); } catch (e) {}
 }
+// ---------- interruptions: a phone call, Siri, Bluetooth dropping ----------
+// The real clock against the audio clock. If the sound has stood still for 2 seconds it was cut off. The song is held
+// where it was, and nothing starts again by itself when the sound comes back: that could be the middle of a play.
+let sick = false, wasCut = false, lastP = 0, lastC = 0, lastCtx = null, late = 0;
+function pulse() {
+  const p = performance.now(), c = ctx ? ctx.currentTime : 0, on = ctx && (caller || (cur && !cur.paused));
+  if (on && lastCtx === ctx) late = Math.max(0, late * 0.98 + (p - lastP) / 1000 - (c - lastC)); else late = 0;
+  lastP = p; lastC = c; lastCtx = on ? ctx : null;
+  if (late > 2) cutOff();
+}
+function cutOff() {
+  late = 0; sick = true; busy++; pend = 0; callNo++;
+  const call = caller; caller = null; lit(null);
+  if (cur && !cur.paused) { cur.at = Math.min(cur.dur, Math.max(0, ctx.currentTime - cur.start)); cur.paused = true; cur.lead = false; wasCut = true; }
+  for (const d of [...dying]) cutDeck(d);
+  const d = deck; deck = newDeck(); cutDeck(d);
+  if (call) say("The call got cut off. Tap it again.");
+}
+let note = "", noteUntil = 0;
+function say(t) { note = t; noteUntil = performance.now() + 5000; draw(); }
 let stopAt = 0;
 function stopAll(secs, tell) {
   const idle = !cur && !caller && !pend, again = idle && dying.size && performance.now() - stopAt > 700;
   busy++; callNo++; pend = 0;
   if (tell !== false) shout("stop");
-  cur = caller = null; lit(null);
+  cur = caller = null; wasCut = false; lit(null);
   if (again || !secs) { closeSound(); draw(); return; }     // still fading and tapped again: kill the sound outright
   if (!deck || !deck.live.size) { draw(); return; }
   const d = deck; stopAt = performance.now(); deck = newDeck(); dying.add(d);
@@ -342,7 +421,7 @@ function shout(what) { try { if (wire) wire.postMessage({me: ME, what}); } catch
 shout("open");      // a leftover copy that outlived its screen goes quiet when the app is opened again
 // Fires when the page is closed or left, not when the screen locks.
 addEventListener("pagehide", () => stopAll(0, false));
-async function decode(x) { const b = await get(ckey(x)); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
+async function decode(x) { const b = await get(ckey(x)); if (!b) { seen = 0; look(); throw Error("missing"); } return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); }
 function ramp(param, to, secs) {
   const t = ctx.currentTime, v = param.value;
   param.cancelScheduledValues(t); param.setValueAtTime(v, t); param.linearRampToValueAtTime(to, t + secs);
@@ -365,13 +444,19 @@ async function warm() {               // decode the next song early so PLAY is i
   const s = pick(); if (!s || (nextReady && nextReady.song === s)) return;
   try { const buf = await decode(s); nextReady = {song: s, buf}; } catch (e) {}
 }
-async function play(song) {
-  audio();
+async function play(song, tries) {      // tries: this one came off the shuffle, so a bad clip can be skipped
+  audio(); wasCut = false;
   const mine = pend = ++busy;         // a newer tap, or FADE, cancels an older one still decoding
   draw();
   let buf;
   try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song); }
-  catch (e) { if (mine === busy) { pend = 0; draw(); $("title").textContent = "Couldn't play " + song.title; } return; }
+  catch (e) { if (mine === busy) {
+      pend = 0; queue = queue.filter(s => s.id !== song.id);
+      if (tries > 0 && pick() && pick().id !== song.id) return play(pick(), tries - 1);
+      say("Couldn't play " + song.title);
+    }
+    return;
+  }
   if (mine !== busy) return;
   pend = 0; audio(); shout("play");
   if (cur) kill(cur, CROSS);
@@ -394,14 +479,14 @@ function pause() {
   cur.at = Math.min(cur.dur, ctx.currentTime - cur.start); cur.paused = true; cur.lead = false;
   kill(cur, 0.25); draw();
 }
-function resume() { audio(); if (cur && cur.paused) { shout("play"); spin(cur, 0.25); draw(); } }
+function resume() { audio(); wasCut = false; if (cur && cur.paused) { shout("play"); spin(cur, 0.25); draw(); } }
 function fade() { stopAll(FADE); }
 let callNo = 0;
 async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a penalty pauses before its last one              // several clips play back to back as one sentence
   parts = parts.filter(Boolean); if (!parts.length) return;
   audio();
   const mine = ++callNo;
-  let bufs; try { bufs = await Promise.all(parts.map(c => decode(c))); } catch (e) { return; }
+  let bufs; try { bufs = await Promise.all(parts.map(c => decode(c))); } catch (e) { if (mine === callNo) say("That call didn't load. Tap it again."); return; }
   if (mine !== callNo) return;                 // a newer call, or Stop, was tapped while this one loaded
   audio(); shout("call");
   if (caller) caller.all.forEach(cut);
@@ -424,9 +509,9 @@ function extras() {
     b.onclick = () => b.classList.contains("on") ? stopCall() : call([x], b);      // tap again to cut it off
     box.append(b);
   }
-  if (!g) box.textContent = "Open Songs and tap Reload songs to get these.";
+  if (!g) box.textContent = "Open Songs and tap Update to get these.";
 }
-function lit(btn) { document.querySelectorAll(".per,.pb,.eb,#saygoal").forEach(b => b.classList.toggle("on", b === btn)); }
+function lit(btn) { document.querySelectorAll(".per,.pt,.eb,#saygoal").forEach(b => b.classList.toggle("on", b === btn)); }
 
 // ---------- screen ----------
 function draw() {
@@ -437,20 +522,25 @@ function draw() {
   $("dfade").textContent = tail ? "Cut It" : "Drop Puck";
   const held = !!cur && cur.paused;
   $("playtxt").textContent = held ? "RESUME" : cur ? "NEXT SONG" : "PLAY";
-  $("playsub").textContent = held ? "Picks up where it paused" : cur ? "Crossfades into the next one" : "Starts at the good part";
+  $("playsub").textContent = held ? wasCut ? "Sound got cut off. Tap to bring it back" : "Picks up where it paused" : cur ? "Crossfades into the next one" : "Starts at the good part";
   $("title").textContent = cur ? cur.song.title : "Ready";
-  $("artist").textContent = cur ? cur.song.artist : meta.songs.length + " songs loaded";
+  $("artist").textContent = note || (cur ? cur.song.artist : meta.songs.length + " songs loaded");
+  document.body.classList.toggle("cutoff", held && wasCut);
   $("dplay").textContent = cur && !held ? "Pause" : held ? "Resume" : "Play";
   $("dplay").classList.toggle("pause", !!cur && !held);
   $("dtitle").textContent = cur ? cur.song.title : "Nothing playing";
-  if (!cur) { $("dleft").textContent = ""; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
+  strip();
+  if (!cur) { $("dleft").textContent = note; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
 }
 setInterval(() => {
-  if (!cur || !ctx) return;
+  pulse();
+  if (note && performance.now() > noteUntil) { note = ""; draw(); }
+  if (!cur || !ctx && !cur.paused) return;
   const at = cur.paused ? cur.at : ctx.currentTime - cur.start, left = Math.max(0, cur.dur - at), s = Math.ceil(left);
   $("prog").style.transform = "scaleX(" + Math.min(1, at / cur.dur) + ")";
-  $("left").textContent = $("dleft").textContent = (cur.paused ? "Paused, " : "") + (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
-  if (on("auto") && !cur.paused && !cur.lead && left < LEAD) { cur.lead = true; play(pick()); }
+  $("left").textContent = $("dleft").textContent = (cur.paused ? wasCut ? "Cut off, " : "Paused, " : "") + (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
+  if (note) $("dleft").textContent = note;
+  if (on("auto") && !cur.paused && !cur.lead && left < LEAD) { cur.lead = true; play(pick(), 3); }
 }, 150);
 const on = id => $(id).getAttribute("aria-checked") === "true";
 function flip(id, v) { $(id).setAttribute("aria-checked", v); localStorage.setItem(id, v); }
@@ -470,6 +560,7 @@ function list() {
     box.append(b);
   }
   const none = document.createElement("p"); none.id = "none"; none.textContent = "No songs match."; box.append(none);
+  const v = document.createElement("p"); v.className = "ver"; v.textContent = "Version " + BUILD; box.append(v);
   search();
 }
 // Case, accents, apostrophes and punctuation don't count: "dont" finds "Don't", "acdc" and "ac dc" both find AC/DC.
@@ -493,17 +584,25 @@ if (window.visualViewport) {
   };
   visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit); $("q").addEventListener("blur", fit);
 }
-let num = "";
-const numClip = () => (meta.nums || {})[num === "00" ? num : num.replace(/^0/, "")];
-function setNum(n) { num = n; $("num").textContent = n ? "#" + n : "No number"; $("num").classList.toggle("set", !!n); }
-function keypad(box, press) {          // 789 / 456 / 123 / 0 under the 2
-  for (const d of "7894561230") { const b = document.createElement("button"); b.className = "key"; b.textContent = d; b.onclick = () => press(d); box.append(b); }
+// Jersey numbers. The disc only has "double zero", so a 0 is read with that clip. "05" counts as 5.
+const gk = n => n === "0" || n === "00" ? "00" : n.replace(/^0/, "");
+// Up to two digits. A third digit, or the first one after an announcement, starts a new number. A 0 then a 5 is 5.
+const typed = (n, d, fresh) => fresh || n.length > 1 ? d : n === "0" && d !== "0" ? d : n + d;
+// Phone layout: 123 / 456 / 789 / clear 0 back.
+function keypad(box, press, clear, back) {
+  for (const d of "123456789C0<") {
+    const b = document.createElement("button"); b.className = "key" + (d === "C" || d === "<" ? " fn" : "");
+    b.textContent = d === "C" ? "Clear" : d === "<" ? "\u232B" : d; if (d === "<") b.setAttribute("aria-label", "Delete");
+    b.onclick = () => d === "C" ? clear() : d === "<" ? back() : press(d); box.append(b);
+  }
 }
-keypad($("keys"), d => setNum(num.length > 1 ? d : num + d));
-$("clr").onclick = () => setNum("");
+// ---------- penalties ----------
+let num = "", numFresh = false, mins = "2";
+const numClip = () => num ? (meta.nums || {})[gk(num)] : null;
+function setNum(n) { num = n; numFresh = false; $("num").textContent = n ? "#" + n : "#"; $("jersey").classList.toggle("set", !!n); penLine(); }
+keypad($("keys"), d => setNum(typed(num, d, numFresh)), () => setNum(""), () => setNum(numFresh ? "" : num.slice(0, -1)));
 // ---------- goals ----------
 let slots = ["", "", ""], sel = 0, kind = "Goal Scored";
-const gk = n => n === "00" ? n : n.replace(/^0/, "");
 const gp = k => (meta.goals || {})[k];
 const okNum = n => !!n && !!gp("By " + gk(n));
 function goalDraw() {
@@ -514,7 +613,7 @@ function goalDraw() {
   document.querySelectorAll(".kind").forEach(b => b.classList.toggle("sel", b.dataset.k === kind));
   const a = slots.slice(1).filter(okNum), ok = okNum(slots[0]);
   $("saygoal").disabled = !ok;
-  $("sayline").textContent = !gp("Goal Word") ? "Open Songs and tap Reload songs first" : !ok ? "Enter the scorer" : a.length ? "#" + slots[0] + " from " + a.map(x => "#" + x).join(" and ") : "#" + slots[0] + ", unassisted";
+  $("sayline").textContent = !gp("Goal Word") ? "Open Songs and tap Update first" : !ok ? "Enter the scorer" : a.length ? "#" + slots[0] + " from " + a.map(x => "#" + x).join(" and ") : "#" + slots[0] + ", unassisted";
 }
 function goalClear() { slots = ["", "", ""]; sel = 0; kind = "Goal Scored"; goalDraw(); }
 function goalParts() {
@@ -523,7 +622,7 @@ function goalParts() {
   else { p.push(gp("Goal Assisted"), gp("By " + a[0])); if (a[1]) p.push(gp("Goal And"), gp("And " + a[1])); }
   return p;
 }
-keypad($("gkeys"), d => { slots[sel] = slots[sel].length > 1 ? d : slots[sel] + d; goalDraw(); });
+keypad($("gkeys"), d => { slots[sel] = typed(slots[sel], d, false); goalDraw(); }, () => { slots[sel] = ""; goalDraw(); }, () => { slots[sel] = slots[sel].slice(0, -1); goalDraw(); });
 document.querySelectorAll(".slot").forEach((b, i) => b.onclick = () => { sel = i; goalDraw(); });
 document.querySelectorAll(".kind").forEach(b => b.onclick = () => { kind = b.dataset.k; goalDraw(); });
 $("gclr").onclick = goalClear;
@@ -531,40 +630,113 @@ $("gclr").onclick = goalClear;
 $("saygoal").onclick = () => $("saygoal").classList.contains("on") ? stopCall() : call(goalParts(), $("saygoal"), [0, 2]);
 $("openg").onclick = () => { goalClear(); $("goal").hidden = false; };
 $("closeg").onclick = () => $("goal").hidden = true;
-const COMMON = ["Tripping", "Hooking", "Slashing", "Roughing", "Interference", "High Sticking", "Cross Checking", "Holding", "Boarding", "Too Many Men"];
+const COMMON = ["Tripping", "Hooking", "Slashing", "Roughing", "Interference", "Body Checking", "High Sticking", "Cross Checking", "Holding", "Boarding", "Too Many Men", "Unsportsmanlike Conduct"];
+const MINS = ["2", "4", "5", "10"];
+// Pick the number, the minutes (2 unless changed), then tap the penalty: it is called right away.
+// A penalty with only one call (Fighting, Misconduct, Game Misconduct) always plays that one.
+const penPick = list => list.find(x => x.min === mins) || (list.length === 1 ? list[0] : null);
+const minWord = x => x.min === "Call" ? "Call" : x.min + " min";
+function penLine() {
+  $("penline").textContent = (num ? "#" + num : "No number") + ", " + mins + " minutes. Tap the penalty.";
+}
 function penalties() {
   const box = $("penlist"), by = new Map(); box.textContent = "";
+  $("mins").querySelectorAll(".min").forEach(b => b.classList.toggle("sel", b.dataset.m === mins));
   for (const x of meta.pens || []) { if (!by.has(x.name)) by.set(x.name, []); by.get(x.name).push(x); }
   const rank = n => { const i = COMMON.indexOf(n); return i < 0 ? 99 : i; };
   for (const n of [...by.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))) {
-    const row = document.createElement("div"), t = document.createElement("span"); row.className = "pen"; t.textContent = n; row.append(t);
-    for (const x of by.get(n)) {
-      const b = document.createElement("button"), s = document.createElement("small"); b.className = "pb";
-      b.textContent = x.min; if (x.min !== "Call") { s.textContent = " MIN"; b.append(s); }
-      b.onclick = () => { const n = numClip(); call(n ? [meta.intro, n, x] : [x], b); setNum(""); }; row.append(b);
-    }
-    box.append(row);
+    const list = by.get(n), x = penPick(list), b = document.createElement("button"), s = document.createElement("small");
+    b.className = "pt"; b.textContent = n;
+    s.textContent = x ? minWord(x) : list.map(y => y.min).join(" or ") + " min only"; b.append(s);
+    b.disabled = !x;
+    b.onclick = () => {
+      if (b.classList.contains("on")) return stopCall();          // tap again to cut it off
+      const c = numClip(); call(c ? [meta.intro, c, x] : [x], b); numFresh = true;
+    };
+    box.append(b);
   }
-  if (!by.size) box.textContent = "Open Songs and tap Reload songs to get the penalty calls.";
+  if (!by.size) box.textContent = "Open Songs and tap Update to get the penalty calls.";
+  penLine();
+}
+for (const m of MINS) {
+  const b = document.createElement("button"); b.className = "min"; b.dataset.m = m; b.textContent = m; const s = document.createElement("small"); s.textContent = " MIN"; b.append(s);
+  b.onclick = () => { mins = m; penalties(); }; $("mins").append(b);
+}
+// ---------- updates, new songs, team codes ----------
+const BUILD = 12;                                   // same number as CACHE in sw.js
+const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the dashboard
+let reg = null, fresh = false, touched = false, missing = 0, more = 0, seen = 0, app = {}, team = null;
+try { team = JSON.parse(localStorage.getItem("team")); app = JSON.parse(localStorage.getItem("app")) || {}; } catch (e) {}
+const loud = () => cur || caller || pend || dying.size;
+function strip() {                                  // one line on the main screen, only while nothing is playing
+  const b = $("strip"), quiet = !loud() && !loading;
+  const t = !quiet ? "" : missing ? missing + " clips are missing. Tap to fix" : fresh ? "Update ready. Tap to get it" : more ? "New songs, " + mb(more) + " MB. Tap to load" : (team && team.notice) || app.notice || "";
+  b.hidden = !t; b.textContent = t;
+}
+$("strip").onclick = () => {
+  if (loud()) return;
+  if (missing) { $("load").hidden = false; loadAll(); }
+  else if (fresh) location.reload();
+  else if (more) { $("load").hidden = false; loadAll(); }
+};
+async function getHub(name) { const r = await within(fetch(HUB + name, {cache: "no-store"}), 8000); if (!r.ok) throw Error(r.status); return r; }
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const cleanCode = c => (c || "").toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^A-Z0-9]/g, "");
+async function openTeam(code) {                     // the file name and the key both come from the code, so the site shows neither
+  const e = new TextEncoder(), id = hex(await crypto.subtle.digest("SHA-256", e.encode("rinkaux-team:" + code))).slice(0, 32);
+  const bytes = await (await getHub("t/" + id + ".bin")).arrayBuffer();
+  const base = await crypto.subtle.importKey("raw", e.encode(code), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: e.encode("rinkaux"), iterations: 200000}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  const t = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes.slice(0, 12)}, k, bytes.slice(12))));
+  team = Object.assign(t, {code}); localStorage.setItem("team", JSON.stringify(team));
+}
+// No signal means the last answer still counts, so a rink with no bars never locks anyone out early.
+const locked = () => !key && !!team && (!team.on || (team.until && new Date().toLocaleDateString("en-CA") > team.until));
+async function look() {                             // on open, and when the app comes back after 10 minutes
+  if (seen && performance.now() - seen < 600000) return; seen = performance.now() || 1;
+  try { const h = await keys(); missing = key ? clips(meta).filter(x => !h.has(ckey(x))).length : 0; strip(); } catch (e) {}
+  if (reg) reg.update().catch(() => {});
+  try { app = await (await getHub("app.json")).json(); localStorage.setItem("app", JSON.stringify(app)); } catch (e) {}
+  if (team && !key) try { await openTeam(team.code); } catch (e) {}
+  if (key && meta.songs.length) try {
+    const info = await (await fetch("audio/pack.json", {cache: "no-store"})).json();
+    more = 0; if (info.index !== await get("index")) { const c = await compare(); more = c.todo.reduce((s, f) => s + f.size, 0); }
+  } catch (e) {}
+  if (!loud()) { strip(); if (locked()) showLoad(); }
 }
 function showLoad() {
+  if (!key) return showCode();
+  $("code").hidden = true;
   const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   $("how").textContent = home ? "Loading once. After this it works with no signal." : "Tap Share, then Add to Home Screen, and open it from the new icon. It loads itself there.";
   $("get").textContent = home ? "Load everything" : "Load it here instead";
   if (home && key && !meta.songs.length) loadAll();
   $("load").hidden = false;
 }
+function showCode() {
+  const off = locked(), ask = !team || off;
+  $("load").hidden = false; $("get").hidden = $("code").hidden = !ask; $("back").hidden = true;
+  $("lt").textContent = ask ? "Rink Aux" : team.team;
+  $("how").textContent = !team ? "Enter your team code." : off ? "This code is turned off. Get in touch to turn it back on, or enter a new one." : "Your code works. There are no songs set up for this copy yet.";
+  $("get").textContent = "Unlock";
+}
+async function tryCode(c) {
+  const code = cleanCode(c); $("msg").textContent = "Checking";
+  try { if (code.length !== 12) throw Error("short"); await openTeam(code); $("msg").textContent = ""; await refresh(); }
+  catch (e) { $("msg").textContent = !navigator.onLine || e.name === "TypeError" ? "No connection. Get signal and try again." : "That code doesn't work."; }
+}
 async function refresh() {
+  missing = more = 0;
   meta = await get("meta") || {songs: [], calls: {}};
   queue = []; nextReady = null; played.clear();
   document.querySelectorAll(".per").forEach(b => b.disabled = !meta.calls[b.dataset.p]);
   draw();
-  if (meta.songs.length) $("load").hidden = true; else showLoad();
+  if (meta.songs.length && !locked()) $("load").hidden = true; else showLoad();
 }
 $("play").onclick = $("dplay").onclick = e => {
   if (cur && cur.paused) return resume();
   if (cur && e.currentTarget.id === "dplay") return pause();
-  const s = pick(); if (s) play(s);
+  const s = pick(); if (s) play(s, 3);
 };
 // Stop acts the moment a finger lands. A tap that slides a little never becomes a click on iOS, so a click alone can miss.
 for (const b of [$("fade"), $("dfade")]) {
@@ -574,21 +746,52 @@ for (const b of [$("fade"), $("dfade")]) {
 }
 document.querySelectorAll(".per").forEach(b => b.onclick = () => call([meta.calls[b.dataset.p]], b));
 $("open").onclick = () => { $("q").value = ""; list(); $("list").hidden = false; };
-$("openp").onclick = () => { setNum(""); penalties(); $("pens").hidden = false; };
+$("openp").onclick = () => { mins = "2"; setNum(""); penalties(); $("pens").hidden = false; };
 $("opene").onclick = () => { extras(); $("ext").hidden = false; };
 $("closee").onclick = () => $("ext").hidden = true;
 $("closep").onclick = () => $("pens").hidden = true;
 $("close").onclick = closeList;
-$("swap").onclick = () => { closeList(); $("load").hidden = false; loadAll(); };
-$("get").onclick = loadAll;
+// New songs first, then the newest page, then a fresh start, so every change shows up without reinstalling.
+async function updateAll() {
+  if (loud()) return say("Stop the music first");
+  closeList(); $("load").hidden = false;
+  if (key && !await loadAll()) return;                 // the error stays on screen with a retry
+  $("load").hidden = false; $("get").hidden = true; $("msg").textContent = "Updating the app";
+  try {
+    if (reg) {
+      await within(reg.update(), 8000);
+      if (reg.installing || reg.waiting) await new Promise(ok => {
+        const t = setTimeout(ok, 8000);
+        navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); ok(); }, {once: true});
+      });
+    }
+  } catch (e) {}
+  location.reload();
+}
+$("swap").onclick = updateAll;
+let broken = false;
+$("get").onclick = () => broken ? location.reload() : key ? loadAll() : tryCode($("code").value);
+$("code").onkeydown = e => { if (e.key === "Enter") { $("code").blur(); tryCode($("code").value); } };
 $("back").onclick = () => { $("load").hidden = true; };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
 $("auto").onclick = () => flip("auto", !on("auto"));
 for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
-document.addEventListener("visibilitychange", () => { wake(); if (ctx && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
-document.addEventListener("pointerdown", () => { audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-openDB().then(d => { db = d; return refresh(); }).catch(() => { showLoad(); $("msg").textContent = "This browser won't store the songs."; });
+document.addEventListener("visibilitychange", () => { pulse(); wake(); if (document.visibilityState === "visible") look(); if (ctx && !sick && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
+document.addEventListener("pointerdown", () => { touched = true; audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
+if ("serviceWorker" in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(r => reg = r).catch(() => {});
+  // A new version just took over. Nothing touched yet: switch now. Otherwise wait for a tap, never mid game.
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had) return; fresh = true;
+    if (!touched && !loud() && !loading) location.reload(); else strip();
+  });
+}
+refresh().then(() => {
+  const c = cleanCode((/[#&]t=([A-Za-z0-9-]+)/.exec(location.hash) || [])[1]);
+  if (c && !key && (!team || team.code !== c)) tryCode(c);
+  look();
+}).catch(() => { broken = true; $("load").hidden = false; $("code").hidden = true; $("get").hidden = false; $("how").textContent = ""; $("msg").textContent = "Couldn't open the saved songs."; $("get").textContent = "Try again"; });
 </script>
 </body>
 </html>
