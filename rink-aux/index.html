@@ -41,7 +41,7 @@ h1{font-size:26px;font-weight:800}
 #fade.idle{background:#22242b;color:#6c707b}
 #fade.fading,#dfade.fading{background:#ff9f1a;color:#1a0d00;position:relative;overflow:hidden}
 #fade.fading small{font-size:19px;font-weight:800}
-#fade.fading:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:12px;background:rgba(0,0,0,.4);transform-origin:left;animation:drain 2.5s linear forwards}
+#fade.fading:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:12px;background:rgba(0,0,0,.4);transform-origin:left;animation:drain var(--fade,2.5s) linear forwards}
 @keyframes drain{to{transform:scaleX(0)}}
 .lbl{text-align:center;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#a9acb6}
 .pers{display:flex;gap:10px;height:92px}
@@ -223,7 +223,7 @@ html.home,html.home body,.home #app{height:100lvh}
 </head>
 <body>
 <div id="app">
-  <div class="row"><h1>Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
+  <div class="row"><h1 id="brand">Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
   <div class="card"><div id="title">Ready</div><div class="sub"><span id="artist"></span><span id="left"></span></div><div class="bar"><b id="prog"></b></div></div>
   <button class="big" id="play"><span id="playtxt">PLAY</span><small id="playsub">Starts at the good part</small></button>
   <button class="big idle" id="fade"><span id="fadetxt">FADE OUT</span><small id="fadesub">Puck's dropping</small></button>
@@ -259,7 +259,8 @@ html.home,html.home body,.home #app{height:100lvh}
 "use strict";
 const $ = id => document.getElementById(id);
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("home");
-const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 1.2, SWELL = 2.2;   // LEAD + SWELL: Auto next lets the old song finish its own fade while the next one swells in
+let FADE = 2.5;                     // team copies get this from the dashboard
+const CROSS = 1.2, DUCK = 0.18, LEAD = 1.2, SWELL = 2.2;   // LEAD + SWELL: Auto next lets the old song finish its own fade while the next one swells in
 let ctx, deck, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, pend = 0, nextReady = null, caller = null, lock = null;
 
 // ---------- storage: the pack lives on the phone, nothing is fetched ----------
@@ -476,7 +477,7 @@ async function play(song, tries, auto) {      // tries: this one came off the sh
   if (cur) kill(cur, auto && !cur.paused ? Math.max(0.3, cur.dur - (ctx.currentTime - cur.start)) : CROSS);
   nextReady = null;
   queue = queue.filter(s => s.id !== song.id);
-  cur = {song, buf, dur: buf.duration, at: 0, lead: false, paused: false};
+  cur = {song, buf, dur: buf.duration, at: Math.min(song.start || 0, Math.max(0, buf.duration - 10)), lead: false, paused: false};     // team songs carry where to start
   spin(cur, auto ? SWELL : 0.3);
   played.add(song.id); draw(); warm();
 }
@@ -649,8 +650,9 @@ $("closeg").onclick = () => $("goal").hidden = true;
 const COMMON = ["Tripping", "Hooking", "Slashing", "Roughing", "Interference", "Body Checking", "High Sticking", "Cross Checking", "Holding", "Boarding", "Too Many Men", "Unsportsmanlike Conduct"];
 const MINS = ["2", "4", "5", "10"];
 // Pick the number, the minutes (2 unless changed), then tap the penalty: it is called right away.
-// A penalty with only one call (Fighting, Misconduct, Game Misconduct) always plays that one.
-const penPick = list => list.find(x => x.min === mins) || (list.length === 1 ? list[0] : null);
+// Only penalties that have a call at the picked length show up, so it never says the wrong minutes.
+// Game and Gross Misconduct have no minutes in their call, so they show at every length.
+const penPick = list => list.find(x => String(x.min) === mins) || list.find(x => x.min === "Call") || null;
 const minWord = x => x.min === "Call" ? "Call" : x.min + " min";
 function penLine() {
   $("penline").textContent = (num ? "#" + num : "No number") + ", " + mins + " minutes. Tap the penalty.";
@@ -661,10 +663,10 @@ function penalties() {
   for (const x of meta.pens || []) { if (!by.has(x.name)) by.set(x.name, []); by.get(x.name).push(x); }
   const rank = n => { const i = COMMON.indexOf(n); return i < 0 ? 99 : i; };
   for (const n of [...by.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))) {
-    const list = by.get(n), x = penPick(list), b = document.createElement("button"), s = document.createElement("small");
+    const list = by.get(n), x = penPick(list); if (!x) continue;
+    const b = document.createElement("button"), s = document.createElement("small");
     b.className = "pt"; b.textContent = n;
-    s.textContent = x ? minWord(x) : list.map(y => y.min).join(" or ") + " min only"; b.append(s);
-    b.disabled = !x;
+    s.textContent = minWord(x); b.append(s);
     b.onclick = () => {
       if (b.classList.contains("on")) return stopCall();          // tap again to cut it off
       const c = numClip(); call(c ? [meta.intro, c, x] : [x], b); numFresh = true;
@@ -679,8 +681,11 @@ for (const m of MINS) {
   b.onclick = () => { mins = m; penalties(); }; $("mins").append(b);
 }
 // ---------- updates, new songs, team codes ----------
-const BUILD = 14;                                   // same number as CACHE in sw.js
-const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the dashboard
+const BUILD = 18;                                   // same number as CACHE in sw.js
+const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the old GitHub dashboard
+// On the backend (Backend/, Cloudflare) codes are checked by /api. 127.0.0.1 is a test: port 8787 is the local backend,
+// any other port is Test App.py standing in for GitHub.
+const SERVER = location.hostname === "127.0.0.1" ? location.port === "8787" : !location.hostname.endsWith("github.io");
 let reg = null, fresh = false, touched = false, missing = 0, more = 0, seen = 0, app = {}, team = null;
 try { team = JSON.parse(localStorage.getItem("team")); app = JSON.parse(localStorage.getItem("app")) || {}; } catch (e) {}
 const loud = () => cur || caller || pend || dying.size;
@@ -693,18 +698,38 @@ $("strip").onclick = () => {
   if (loud()) return;
   if (missing) { $("load").hidden = false; loadAll(); }
   else if (fresh) location.reload();
-  else if (more) { $("load").hidden = false; loadAll(); }
+  else if (more) { $("load").hidden = false; key ? loadAll() : loadTeam(); }
 };
 async function getHub(name) { const r = await within(fetch(HUB + name, {cache: "no-store"}), 8000); if (!r.ok) throw Error(r.status); return r; }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 const cleanCode = c => (c || "").toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^A-Z0-9]/g, "");
 async function openTeam(code) {                     // the file name and the key both come from the code, so the site shows neither
   const e = new TextEncoder(), id = hex(await crypto.subtle.digest("SHA-256", e.encode("rinkaux-team:" + code))).slice(0, 32);
+  if (SERVER) {
+    const r = await within(fetch("api/team/" + id + "?b=" + BUILD, {cache: "no-store"}), 8000); if (!r.ok) throw Error(r.status);
+    team = Object.assign(await r.json(), {code}); localStorage.setItem("team", JSON.stringify(team)); remote(team.app); return;
+  }
   const bytes = await (await getHub("t/" + id + ".bin")).arrayBuffer();
   const base = await crypto.subtle.importKey("raw", e.encode(code), "PBKDF2", false, ["deriveKey"]);
   const k = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: e.encode("rinkaux"), iterations: 200000}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
   const t = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes.slice(0, 12)}, k, bytes.slice(12))));
   team = Object.assign(t, {code}); localStorage.setItem("team", JSON.stringify(team));
+}
+// Settings from the dashboard (Backend/). Auto next and Keep Awake are only defaults: a phone that flipped one keeps its own.
+// Push update now: the next check-in reloads to the newest app, but only while nothing is playing.
+let BRAND = "Rink Aux";
+function remote(c) {
+  if (!c || key) return;
+  if (c.brand && c.brand !== BRAND) {                // renamed in the dashboard
+    BRAND = c.brand; document.title = BRAND; $("brand").textContent = BRAND;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = BRAND;
+    if ($("lt").textContent === "Rink Aux") $("lt").textContent = BRAND;
+  }
+  FADE = Math.min(10, Math.max(0.5, +c.fade || 2.5)); document.documentElement.style.setProperty("--fade", FADE + "s");
+  for (const id of ["auto", "awake"]) if (localStorage.getItem(id) === null) $(id).setAttribute("aria-checked", String(c[id] !== false));
+  const had = localStorage.getItem("refresh");
+  localStorage.setItem("refresh", String(c.refresh || 0));
+  if (had !== null && +had < (c.refresh || 0)) { fresh = true; if (!loud() && !loading) updateAll(); else strip(); }
 }
 // No signal means the last answer still counts, so a rink with no bars never locks anyone out early.
 const locked = () => !key && !!team && (!team.on || (team.until && new Date().toLocaleDateString("en-CA") > team.until));
@@ -712,13 +737,64 @@ async function look() {                             // on open, and when the app
   if (seen && performance.now() - seen < 600000) return; seen = performance.now() || 1;
   try { const h = await keys(); missing = key ? clips(meta).filter(x => !h.has(ckey(x))).length : 0; strip(); } catch (e) {}
   if (reg) reg.update().catch(() => {});
-  try { app = await (await getHub("app.json")).json(); localStorage.setItem("app", JSON.stringify(app)); } catch (e) {}
+  try { app = SERVER ? await (await within(fetch("api/app", {cache: "no-store"}), 8000)).json() : await (await getHub("app.json")).json(); localStorage.setItem("app", JSON.stringify(app)); } catch (e) {}
   if (team && !key) try { await openTeam(team.code); } catch (e) {}
+  if (teamCopy() && meta.songs.length) try {
+    const l = await teamList(); more = l.sig !== await get("index") ? Math.max(1, l.todo.reduce((n, x) => n + x.size, 0)) : 0;
+  } catch (e) {}
   if (key && meta.songs.length) try {
     const info = await (await fetch("audio/pack.json", {cache: "no-store"})).json();
     more = 0; if (info.index !== await get("index")) { const c = await compare(); more = c.todo.reduce((s, f) => s + f.size, 0); }
   } catch (e) {}
   if (!loud()) { strip(); if (locked()) showLoad(); }
+}
+// ---------- team copies: the music uploaded in the dashboard (Backend/), loaded once, kept on the phone ----------
+const teamCopy = () => SERVER && !key && !!team && !locked();
+async function teamList() {
+  const id = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rinkaux-team:" + team.code))).slice(0, 32);
+  const r = await within(fetch("api/songs/" + id, {cache: "no-store"}), 8000);
+  if (!r.ok) throw Error(r.status === 403 ? "This code is turned off." : "The site answered " + r.status + ".");
+  const {songs} = await r.json(), have = await keys();
+  return {id, songs, have, todo: songs.filter(x => !have.has("u:" + x.id)), sig: JSON.stringify(songs)};
+}
+async function teamSong(id, x) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch("api/song/" + x.id + "?t=" + id); if (!r.ok) throw Error("The site answered " + r.status + "."); return await r.arrayBuffer(); }
+    catch (e) { if (i === 2) throw Error("Lost the connection. Tap to try again."); await new Promise(ok => setTimeout(ok, 1500)); }
+  }
+}
+async function loadTeam() {
+  if (loading || !teamCopy()) return false; loading = true; let ok = false;
+  $("load").hidden = false; $("lt").textContent = team.team || BRAND; $("how").textContent = "";
+  $("code").hidden = $("get").hidden = $("back").hidden = true; $("lb").hidden = false; $("msg").textContent = "Loading your team's songs. Keep this open.";
+  try {
+    const {id, songs, have, todo, sig} = await teamList();
+    if (!songs.length) throw Error("Your code works. There are no songs set up yet, check back soon.");
+    const total = todo.reduce((n, x) => n + x.size, 0) || 1;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate().catch(() => null);
+    const room = est && est.quota ? est.quota - est.usage : Infinity;
+    if (room < total * 1.05) throw Error("Not enough space. Free up " + mb(total * 1.05 - room) + " MB on this phone, then tap to try again.");
+    let done = 0, next = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        const x = todo[next++], b = await teamSong(id, x);
+        const t = (await conn()).transaction("f", "readwrite"); t.objectStore("f").put(b, "u:" + x.id); await commit(t);
+        done += x.size; $("lp").style.transform = "scaleX(" + done / total + ")";
+        $("msg").textContent = "Loading your team's songs. Keep this open. " + Math.round(done / 1e6) + " of " + Math.round(total / 1e6) + " MB";
+      }
+    };
+    const results = await Promise.allSettled([worker(), worker(), worker()]);
+    const bad = results.find(r => r.status === "rejected"); if (bad) { next = todo.length; throw bad.reason; }
+    const m = {songs: songs.map(x => ({id: "u:" + x.id, title: x.title, artist: x.artist, start: x.start || 0})), calls: {}, pens: [], nums: {}, extras: [], goals: {}};
+    const t = (await conn()).transaction("f", "readwrite"), st = t.objectStore("f");
+    st.put(m, "meta"); st.put(sig, "index");
+    const live = new Set(m.songs.map(x => x.id)); for (const k of have) if (String(k).startsWith("u:") && !live.has(k)) st.delete(k);
+    await commit(t);
+    more = 0; loading = false; await refresh(); $("msg").textContent = ""; ok = true;
+  } catch (e) { $("msg").textContent = !navigator.onLine || e.name === "TypeError" ? "No connection. Get signal, then tap to try again." : e.message; $("get").hidden = false; $("get").textContent = "Try again"; $("back").hidden = !meta.songs.length; }
+  loading = false; $("lb").hidden = true; $("lp").style.transform = "scaleX(0)";
+  return ok;
 }
 function showLoad() {
   if (!key) return showCode();
@@ -730,9 +806,10 @@ function showLoad() {
   $("load").hidden = false;
 }
 function showCode() {
+  if (teamCopy()) { loadTeam(); return; }
   const off = locked(), ask = !team || off;
   $("load").hidden = false; $("get").hidden = $("code").hidden = !ask; $("back").hidden = true;
-  $("lt").textContent = ask ? "Rink Aux" : team.team;
+  $("lt").textContent = ask ? BRAND : team.team;
   $("how").textContent = !team ? "Enter your team code." : off ? "This code is turned off. Get in touch to turn it back on, or enter a new one." : "Your code works. There are no songs set up for this copy yet.";
   $("get").textContent = "Unlock";
 }
@@ -772,6 +849,7 @@ async function updateAll() {
   if (loud()) return say("Stop the music first");
   closeList(); $("load").hidden = false;
   if (key && !await loadAll()) return;                 // the error stays on screen with a retry
+  if (teamCopy()) await loadTeam();                    // an app update still goes ahead if the songs couldn't load
   $("load").hidden = false; $("get").hidden = true; $("msg").textContent = "Updating the app";
   try {
     if (reg) {
@@ -786,10 +864,12 @@ async function updateAll() {
 }
 $("swap").onclick = updateAll;
 let broken = false;
-$("get").onclick = () => broken ? location.reload() : key ? loadAll() : tryCode($("code").value);
+$("get").onclick = () => broken ? location.reload() : key ? loadAll() : teamCopy() ? loadTeam() : tryCode($("code").value);
 $("code").onkeydown = e => { if (e.key === "Enter") { $("code").blur(); tryCode($("code").value); } };
 $("back").onclick = () => { $("load").hidden = true; };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
+if (team && team.app) remote(Object.assign({}, team.app, {refresh: +localStorage.getItem("refresh") || 0}));
+setInterval(() => { if (document.visibilityState === "visible") look(); }, 600000);      // a pushed update lands within 10 minutes
 $("auto").onclick = () => flip("auto", !on("auto"));
 for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
 document.addEventListener("visibilitychange", () => { pulse(); wake(); if (document.visibilityState === "visible") look(); if (ctx && !sick && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
