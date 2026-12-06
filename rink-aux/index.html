@@ -39,6 +39,10 @@ h1{font-size:26px;font-weight:800}
 #play{flex:1.5;background:#14a552}
 #fade{flex:1;background:#d5281f}
 #fade.idle{background:#22242b;color:#6c707b}
+#fade.fading,#dfade.fading{background:#ff9f1a;color:#1a0d00;position:relative;overflow:hidden}
+#fade.fading small{font-size:19px;font-weight:800}
+#fade.fading:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:12px;background:rgba(0,0,0,.4);transform-origin:left;animation:drain 2.5s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
 .lbl{text-align:center;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#a9acb6}
 .pers{display:flex;gap:10px;height:92px}
 .per{flex:1;border-radius:22px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:34px;font-weight:900;line-height:1}
@@ -222,7 +226,7 @@ html.home,html.home body,.home #app{height:100lvh}
   <div class="row"><h1>Rink Aux</h1><button class="sw" id="awake" role="switch" aria-checked="true">Keep Awake<i></i></button></div>
   <div class="card"><div id="title">Ready</div><div class="sub"><span id="artist"></span><span id="left"></span></div><div class="bar"><b id="prog"></b></div></div>
   <button class="big" id="play"><span id="playtxt">PLAY</span><small id="playsub">Starts at the good part</small></button>
-  <button class="big idle" id="fade">FADE OUT<small id="fadesub">Puck's dropping</small></button>
+  <button class="big idle" id="fade"><span id="fadetxt">FADE OUT</span><small id="fadesub">Puck's dropping</small></button>
   <div class="lbl">1 MINUTE REMAINING</div>
   <div class="pers"><button class="per" data-p="1">1st<small>PERIOD</small></button><button class="per" data-p="2">2nd<small>PERIOD</small></button><button class="per" data-p="3">3rd<small>PERIOD</small></button></div>
   <div class="row"><button class="pill two" id="openg">Goals</button><button class="pill two" id="openp">Penalties</button><button class="pill two" id="opene">Extras</button><button class="pill two" id="open">Songs</button></div>
@@ -255,7 +259,7 @@ html.home,html.home body,.home #app{height:100lvh}
 "use strict";
 const $ = id => document.getElementById(id);
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("home");
-const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 3.5;
+const FADE = 2.5, CROSS = 1.2, DUCK = 0.18, LEAD = 1.2, SWELL = 2.2;   // LEAD + SWELL: Auto next lets the old song finish its own fade while the next one swells in
 let ctx, deck, meta = {songs: [], calls: {}}, db, cur = null, queue = [], played = new Set(), busy = 0, pend = 0, nextReady = null, caller = null, lock = null;
 
 // ---------- storage: the pack lives on the phone, nothing is fetched ----------
@@ -454,7 +458,7 @@ async function warm() {               // decode the next song early so PLAY is i
   const s = pick(); if (!s || (nextReady && nextReady.song === s)) return;
   try { const buf = await decode(s); nextReady = {song: s, buf}; } catch (e) {}
 }
-async function play(song, tries) {      // tries: this one came off the shuffle, so a bad clip can be skipped
+async function play(song, tries, auto) {      // tries: this one came off the shuffle, so a bad clip can be skipped
   audio(); wasCut = false;
   const mine = pend = ++busy;         // a newer tap, or FADE, cancels an older one still decoding
   draw();
@@ -462,18 +466,18 @@ async function play(song, tries) {      // tries: this one came off the shuffle,
   try { buf = nextReady && nextReady.song === song ? nextReady.buf : await decode(song); }
   catch (e) { if (mine === busy) {
       pend = 0; queue = queue.filter(s => s.id !== song.id);
-      if (tries > 0 && pick() && pick().id !== song.id) return play(pick(), tries - 1);
+      if (tries > 0 && pick() && pick().id !== song.id) return play(pick(), tries - 1, auto);
       say("Couldn't play " + song.title);
     }
     return;
   }
   if (mine !== busy) return;
   pend = 0; audio(); shout("play");
-  if (cur) kill(cur, CROSS);
+  if (cur) kill(cur, auto && !cur.paused ? Math.max(0.3, cur.dur - (ctx.currentTime - cur.start)) : CROSS);
   nextReady = null;
   queue = queue.filter(s => s.id !== song.id);
   cur = {song, buf, dur: buf.duration, at: 0, lead: false, paused: false};
-  spin(cur, 0.3);
+  spin(cur, auto ? SWELL : 0.3);
   played.add(song.id); draw(); warm();
 }
 function spin(d, secs) {              // start, or carry on from d.at
@@ -482,7 +486,7 @@ function spin(d, secs) {              // start, or carry on from d.at
   d.src = src; d.gain = gain; d.node = track(src, gain);      // tracked before it can make a sound
   gain.gain.value = 0; src.start(0, d.at); ramp(gain.gain, 1, secs);
   d.start = ctx.currentTime - d.at; d.paused = false;
-  src.onended = () => { if (cur === d && d.src === src && !d.paused) { cur = null; draw(); } };
+  src.onended = () => { if (cur === d && d.src === src && !d.paused) { cur = null; draw(); if (on("auto")) play(pick(), 3, true); } };   // the timer missed the lead (phone was busy): carry on anyway
 }
 function pause() {
   busy++; pend = 0; if (!cur || cur.paused) return;
@@ -528,17 +532,19 @@ function draw() {
   const tail = !cur && !caller && !pend && dying.size > 0, off = !cur && !caller && !pend && !tail;
   // Never really disabled: Stop has to work even when this page thinks nothing is playing.
   for (const id of ["fade", "dfade"]) $(id).classList.toggle("idle", off);
-  $("fadesub").textContent = tail ? "Tap again to cut it dead" : "Puck's dropping";
+  for (const id of ["fade", "dfade"]) $(id).classList.toggle("fading", tail);
+  $("fadetxt").textContent = tail ? "FADING" : "FADE OUT";
+  $("fadesub").textContent = tail ? "Tap again to cut it now" : "Puck's dropping";
   $("dfade").textContent = tail ? "Cut It" : "Drop Puck";
   const held = !!cur && cur.paused;
   $("playtxt").textContent = held ? "RESUME" : cur ? "NEXT SONG" : "PLAY";
   $("playsub").textContent = held ? wasCut ? "Sound got cut off. Tap to bring it back" : "Picks up where it paused" : cur ? "Crossfades into the next one" : "Starts at the good part";
-  $("title").textContent = cur ? cur.song.title : "Ready";
+  $("title").textContent = cur ? cur.song.title : tail ? "Fading out" : "Ready";
   $("artist").textContent = note || (cur ? cur.song.artist : meta.songs.length + " songs loaded");
   document.body.classList.toggle("cutoff", held && wasCut);
   $("dplay").textContent = cur && !held ? "Pause" : held ? "Resume" : "Play";
   $("dplay").classList.toggle("pause", !!cur && !held);
-  $("dtitle").textContent = cur ? cur.song.title : "Nothing playing";
+  $("dtitle").textContent = cur ? cur.song.title : tail ? "Fading out" : "Nothing playing";
   strip();
   if (!cur) { $("dleft").textContent = note; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
 }
@@ -550,7 +556,7 @@ setInterval(() => {
   $("prog").style.transform = "scaleX(" + Math.min(1, at / cur.dur) + ")";
   $("left").textContent = $("dleft").textContent = (cur.paused ? wasCut ? "Cut off, " : "Paused, " : "") + (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0") + " left";
   if (note) $("dleft").textContent = note;
-  if (on("auto") && !cur.paused && !cur.lead && left < LEAD) { cur.lead = true; play(pick(), 3); }
+  if (on("auto") && !cur.paused && !cur.lead && left < LEAD) { cur.lead = true; play(pick(), 3, true); }
 }, 150);
 const on = id => $(id).getAttribute("aria-checked") === "true";
 function flip(id, v) { $(id).setAttribute("aria-checked", v); localStorage.setItem(id, v); }
@@ -673,7 +679,7 @@ for (const m of MINS) {
   b.onclick = () => { mins = m; penalties(); }; $("mins").append(b);
 }
 // ---------- updates, new songs, team codes ----------
-const BUILD = 13;                                   // same number as CACHE in sw.js
+const BUILD = 14;                                   // same number as CACHE in sw.js
 const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the dashboard
 let reg = null, fresh = false, touched = false, missing = 0, more = 0, seen = 0, app = {}, team = null;
 try { team = JSON.parse(localStorage.getItem("team")); app = JSON.parse(localStorage.getItem("app")) || {}; } catch (e) {}
