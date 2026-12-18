@@ -112,6 +112,11 @@ h1{font-size:26px;font-weight:800}
 #saygoal{flex:1;background:#14a552;font-size:40px;padding:0 10px}
 #saygoal:disabled{background:#22242b;color:#6c707b}
 #saygoal.on{background:#ffc53d;color:#000}
+#mcard{position:fixed;inset:0;z-index:8;background:rgba(11,12,16,.97);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 24px)}
+#mcard h2{font-size:30px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+#mcard p{font-size:18px;line-height:1.45;color:#c3c6cf;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:50vh}
+#mcard button{border-radius:22px;padding:18px;font-size:21px;font-weight:900;background:#14a552;color:#fff}
+#mcard button.ghost{background:#23262e}
 #strip{min-height:44px;border-radius:16px;background:#2b2412;border:2px solid #8a6b22;color:#ffc53d;font-size:16px;font-weight:800;padding:6px 14px;overflow-wrap:anywhere}
 #code{height:60px;border:0;border-radius:18px;background:#23262e;color:#fff;font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:2px;outline:0;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 #code::placeholder{color:#6c707b}
@@ -246,6 +251,7 @@ html.home,html.home body,.home #app{height:100lvh}
   <button class="pill" id="gclr">Clear</button></div>
 <div id="ext" hidden><div class="row"><h1>Extras</h1><button class="pill" id="closee">Done</button></div><div id="extlist"></div></div>
 <div id="dock"><div><b id="dtitle"></b><span id="dleft"></span></div><button id="dplay">Play</button><button id="dfade" class="idle">Drop Puck</button></div>
+<div id="mcard" hidden role="dialog" aria-modal="true" aria-labelledby="mct"><h2 id="mct"></h2><p id="mcb"></p><button id="mcgo" hidden></button><button id="mcok">OK</button></div>
 <div id="load" hidden>
   <h1 id="lt">Rink Aux</h1>
   <p id="how"></p>
@@ -300,7 +306,7 @@ async function getPart(name) {
   }
 }
 const ckey = x => x.file ? x.file + ":" + x.off : x.id;      // old installs stored clips by id
-const clips = m => [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : []), ...(m.extras || []), ...Object.values(m.goals || {})];
+const clips = m => [...m.songs, ...Object.values(m.calls), ...(m.pens || []), ...Object.values(m.nums || {}), ...(m.intro ? [m.intro] : []), ...(m.extras || []).flatMap(x => [x, ...(x.alts || [])]), ...Object.values(m.goals || {})];
 const commit = t => new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(Error("The phone is out of space.")); });
 async function unlock(k, name) {
   const b = await getPart(name);
@@ -477,16 +483,26 @@ async function play(song, tries, auto) {      // tries: this one came off the sh
   if (cur) kill(cur, auto && !cur.paused ? Math.max(0.3, cur.dur - (ctx.currentTime - cur.start)) : CROSS);
   nextReady = null;
   queue = queue.filter(s => s.id !== song.id);
-  cur = {song, buf, dur: buf.duration, at: Math.min(song.start || 0, Math.max(0, buf.duration - 10)), lead: false, paused: false};     // team songs carry where to start
-  spin(cur, auto ? SWELL : 0.3);
+  // Team songs carry where to start and end, and their own fades. dur is where this song ends, not the file's length.
+  const end = song.stop > 0 && song.stop < buf.duration ? song.stop : buf.duration;
+  cur = {song, buf, dur: end, at: Math.min(song.start || 0, Math.max(0, end - 10)), lead: false, paused: false, fo: song.fo || (end < buf.duration ? 0.3 : 0)};
+  spin(cur, Math.max(auto ? SWELL : 0.3, song.fi || 0));
   played.add(song.id); draw(); warm();
 }
 function spin(d, secs) {              // start, or carry on from d.at
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = d.buf; src.connect(gain); gain.connect(deck.music);
   d.src = src; d.gain = gain; d.node = track(src, gain);      // tracked before it can make a sound
-  gain.gain.value = 0; src.start(0, d.at); ramp(gain.gain, 1, secs);
-  d.start = ctx.currentTime - d.at; d.paused = false;
+  const t = ctx.currentTime, left = Math.max(0.05, d.dur - d.at), g = gain.gain;
+  secs = Math.min(secs, left); g.value = 0; g.setValueAtTime(0, t);
+  if (d.fo && left <= d.fo + secs) {                  // picked up inside its own fade-out: come in, then finish the fade
+    const s2 = Math.min(secs, left / 2); g.linearRampToValueAtTime(Math.min(1, (left - s2) / d.fo), t + s2); g.linearRampToValueAtTime(0, t + left);
+  } else {
+    g.linearRampToValueAtTime(1, t + secs);
+    if (d.fo) { g.setValueAtTime(1, t + left - d.fo); g.linearRampToValueAtTime(0, t + left); }
+  }
+  src.start(0, d.at); if (d.dur < d.buf.duration - 0.01) src.stop(t + left + 0.02);      // an end point before the end of the file
+  d.start = t - d.at; d.paused = false;
   src.onended = () => { if (cur === d && d.src === src && !d.paused) { cur = null; draw(); if (on("auto")) play(pick(), 3, true); } };   // the timer missed the lead (phone was busy): carry on anyway
 }
 function pause() {
@@ -499,7 +515,7 @@ function fade() { stopAll(FADE); }
 let callNo = 0;
 async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a penalty pauses before its last one              // several clips play back to back as one sentence
   parts = parts.filter(Boolean); if (!parts.length) return;
-  audio();
+  alive(true); audio();
   const mine = ++callNo;
   let bufs; try { bufs = await Promise.all(parts.map(c => decode(c))); } catch (e) { if (mine === callNo) say("That call didn't load. Tap it again."); return; }
   if (mine !== callNo) return;                 // a newer call, or Stop, was tapped while this one loaded
@@ -516,12 +532,26 @@ async function call(parts, btn, gaps) {     // gaps: pause after these pieces; a
   draw();
 }
 function stopCall() { callNo++; if (!caller) return; const all = caller.all; caller = null; all.forEach(cut); ramp(deck.music.gain, 1, 0.8); lit(null); draw(); }
+// A button with several takes (alts) plays a different one each tap: every take once in a shuffled order before any
+// repeat, and never the same take twice in a row.
+const bags = new Map();
+function take(x) {
+  const all = [x, ...(x.alts || [])]; if (all.length < 2) return x;
+  const id = x.id + ":" + all.length; let bag = bags.get(id);
+  if (!bag || !bag.left.length) {
+    const left = all.map((_, i) => i);
+    for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+    const last = bag ? bag.last : -1; if (left[0] === last) left.push(left.shift());
+    bag = {left, last}; bags.set(id, bag);
+  }
+  const i = bag.left.shift(); bag.last = i; return all[i];
+}
 function extras() {
   const box = $("extlist"); box.textContent = ""; let g = "";
   for (const x of meta.extras || []) {
     if (x.group !== g) { const l = document.createElement("div"); l.className = "lbl"; l.textContent = (g = x.group).toUpperCase(); box.append(l); }
     const b = document.createElement("button"); b.className = "eb"; b.textContent = x.name;
-    b.onclick = () => b.classList.contains("on") ? stopCall() : call([x], b);      // tap again to cut it off
+    b.onclick = () => b.classList.contains("on") ? stopCall() : call([take(x)], b);      // tap again to cut it off
     box.append(b);
   }
   if (!g) box.textContent = "Open Songs and tap Update to get these.";
@@ -546,7 +576,7 @@ function draw() {
   $("dplay").textContent = cur && !held ? "Pause" : held ? "Resume" : "Play";
   $("dplay").classList.toggle("pause", !!cur && !held);
   $("dtitle").textContent = cur ? cur.song.title : tail ? "Fading out" : "Nothing playing";
-  strip();
+  strip(); msgShow();
   if (!cur) { $("dleft").textContent = note; $("left").textContent = ""; $("prog").style.transform = "scaleX(0)"; }
 }
 setInterval(() => {
@@ -681,24 +711,67 @@ for (const m of MINS) {
   b.onclick = () => { mins = m; penalties(); }; $("mins").append(b);
 }
 // ---------- updates, new songs, team codes ----------
-const BUILD = 18;                                   // same number as CACHE in sw.js
+const BUILD = 22;                                   // same number as CACHE in sw.js
 const HUB = new URL("../rink-aux-teams/", location.href).href;      // written by the old GitHub dashboard
-// On the backend (Backend/, Cloudflare) codes are checked by /api. 127.0.0.1 is a test: port 8787 is the local backend,
+// On the backend (Backend/, Cloudflare) codes are checked by /api. 127.0.0.1 is a test: ports 8700 to 8799 are the local backend,
 // any other port is Test App.py standing in for GitHub.
-const SERVER = location.hostname === "127.0.0.1" ? location.port === "8787" : !location.hostname.endsWith("github.io");
-let reg = null, fresh = false, touched = false, missing = 0, more = 0, seen = 0, app = {}, team = null;
+const SERVER = location.hostname === "127.0.0.1" ? /^87\d\d$/.test(location.port) : !location.hostname.endsWith("github.io");
+let reg = null, fresh = false, touched = false, missing = 0, more = 0, edits = false, seen = 0, app = {}, team = null;
+// A random name for this phone, so the dashboard can list the phones on a code. Nothing else about the phone is sent.
+const PHONE = localStorage.getItem("phone") || (p => (localStorage.setItem("phone", p), p))([...crypto.getRandomValues(new Uint8Array(12))].map(x => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""));
 try { team = JSON.parse(localStorage.getItem("team")); app = JSON.parse(localStorage.getItem("app")) || {}; } catch (e) {}
 const loud = () => cur || caller || pend || dying.size;
 function strip() {                                  // one line on the main screen, only while nothing is playing
   const b = $("strip"), quiet = !loud() && !loading;
-  const t = !quiet ? "" : missing ? missing + " clips are missing. Tap to fix" : fresh ? "Update ready. Tap to get it" : more ? "New songs, " + mb(more) + " MB. Tap to load" : (team && team.notice) || app.notice || "";
-  b.hidden = !t; b.textContent = t;
+  const sm = quiet && !missing && !fresh && !more ? stripMsg() : null;
+  if (sm && !sm.sticky && !stripNow.has(sm.id)) { stripNow.add(sm.id); seenIt(sm); }
+  const t = !quiet ? "" : missing ? missing + " clips are missing. Tap to fix" : fresh ? "Update ready. Tap to get it" : more ? edits ? "Song changes ready. Tap to get them" : "New songs, " + mb(more) + " MB. Tap to load" :
+    sm ? (sm.title && sm.body ? sm.title + ": " + sm.body : sm.title || sm.body) + (sm.sticky ? "  (tap: got it)" : "") : (team && team.notice) || app.notice || "";
+  b.hidden = !t; b.textContent = t; b.msg = sm;
 }
 $("strip").onclick = () => {
   if (loud()) return;
   if (missing) { $("load").hidden = false; loadAll(); }
   else if (fresh) location.reload();
   else if (more) { $("load").hidden = false; key ? loadAll() : loadTeam(); }
+  else if ($("strip").msg) { const m = $("strip").msg; stripNow.delete(m.id); if (m.sticky) seenIt(m); else done.add(m.id); strip(); }
+};
+// ---------- messages from the dashboard (team copies only) ----------
+// They come with each check-in and are kept with the team, so they show with no signal too. Newest first, one at a time,
+// and only while nothing is playing: never over a song, a fade or a call. "Once" counts as seen when it shows; "until
+// Got it" when it's tapped. Seen reports wait in an outbox until there's signal.
+let done = new Set(), outbox = [], showing = null, sending = false;
+const stripNow = new Set();                         // one-line messages shown this time the app is open
+try { done = new Set(JSON.parse(localStorage.getItem("msgDone")) || []); outbox = JSON.parse(localStorage.getItem("msgOut")) || []; } catch (e) {}
+const saveMsgs = () => { localStorage.setItem("msgDone", JSON.stringify([...done].slice(-300))); localStorage.setItem("msgOut", JSON.stringify(outbox.slice(-100))); };
+const msgs = () => !key && team && !team.gone && Array.isArray(team.messages) ? team.messages : [];
+const stripMsg = () => msgs().find(m => m.style === "strip" && (!done.has(m.id) || stripNow.has(m.id))) || null;
+function seenIt(m) { done.add(m.id); if (!outbox.includes(m.id)) outbox.push(m.id); saveMsgs(); sendSeen(); }
+const codeHash = async c => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rinkaux-team:" + c))).slice(0, 32);
+async function sendSeen() {
+  if (!outbox.length || sending || !SERVER || key || !team || !team.code) return; sending = true;
+  const ids = outbox.slice(0, 50);
+  try {
+    const r = await within(fetch("api/seen", {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify({t: await codeHash(team.code), d: PHONE, ids})}), 8000);
+    if (r.ok || r.status === 400 || r.status === 404) { outbox = outbox.filter(x => !ids.includes(x)); saveMsgs(); }
+  } catch (e) {}
+  sending = false;
+}
+function msgShow() {
+  if (showing || loud() || loading) return;
+  const m = msgs().find(x => x.style !== "strip" && !done.has(x.id)); if (!m) return;
+  showing = m; $("mct").textContent = m.title || ""; $("mct").hidden = !m.title; $("mcb").textContent = m.body || ""; $("mcb").hidden = !m.body;
+  $("mcgo").hidden = !(m.btn && m.link); $("mcgo").textContent = m.btn || ""; $("mcok").textContent = m.sticky ? "Got it" : "OK"; $("mcok").className = m.btn && m.link ? "ghost" : "";
+  $("mcard").hidden = false;
+  if (!m.sticky) seenIt(m);
+}
+function msgClose() { const m = showing; showing = null; $("mcard").hidden = true; if (m && m.sticky) seenIt(m); msgShow(); }
+$("mcok").onclick = msgClose;
+$("mcgo").onclick = () => {
+  const m = showing; msgClose(); if (!m) return;
+  if (m.link === "update") { if (!loud()) { $("load").hidden = false; loadTeam(); } }
+  else if (/^mailto:/.test(m.link)) location.href = m.link;
+  else if (/^https?:/.test(m.link)) window.open(m.link, "_blank", "noopener");
 };
 async function getHub(name) { const r = await within(fetch(HUB + name, {cache: "no-store"}), 8000); if (!r.ok) throw Error(r.status); return r; }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -706,7 +779,11 @@ const cleanCode = c => (c || "").toUpperCase().replace(/O/g, "0").replace(/[IL]/
 async function openTeam(code) {                     // the file name and the key both come from the code, so the site shows neither
   const e = new TextEncoder(), id = hex(await crypto.subtle.digest("SHA-256", e.encode("rinkaux-team:" + code))).slice(0, 32);
   if (SERVER) {
-    const r = await within(fetch("api/team/" + id + "?b=" + BUILD, {cache: "no-store"}), 8000); if (!r.ok) throw Error(r.status);
+    const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    const r = await within(fetch("api/team/" + id + "?b=" + BUILD + "&d=" + PHONE + (home ? "&h=1" : ""), {cache: "no-store"}), 8000);
+    // A 404 for the code this phone runs on means it was revoked, replaced or deleted: lock now. No signal is not a 404.
+    if (r.status === 404 && team && team.code === code) { team.on = false; team.gone = true; localStorage.setItem("team", JSON.stringify(team)); }
+    if (!r.ok) throw Error(r.status);
     team = Object.assign(await r.json(), {code}); localStorage.setItem("team", JSON.stringify(team)); remote(team.app); return;
   }
   const bytes = await (await getHub("t/" + id + ".bin")).arrayBuffer();
@@ -739,8 +816,9 @@ async function look() {                             // on open, and when the app
   if (reg) reg.update().catch(() => {});
   try { app = SERVER ? await (await within(fetch("api/app", {cache: "no-store"}), 8000)).json() : await (await getHub("app.json")).json(); localStorage.setItem("app", JSON.stringify(app)); } catch (e) {}
   if (team && !key) try { await openTeam(team.code); } catch (e) {}
+  if (team && !key) { sendSeen(); msgShow(); }
   if (teamCopy() && meta.songs.length) try {
-    const l = await teamList(); more = l.sig !== await get("index") ? Math.max(1, l.todo.reduce((n, x) => n + x.size, 0)) : 0;
+    const l = await teamList(); more = l.sig !== await get("index") ? Math.max(1, l.todo.reduce((n, x) => n + x.size, 0)) : 0; edits = !l.todo.length;
   } catch (e) {}
   if (key && meta.songs.length) try {
     const info = await (await fetch("audio/pack.json", {cache: "no-store"})).json();
@@ -786,7 +864,7 @@ async function loadTeam() {
     };
     const results = await Promise.allSettled([worker(), worker(), worker()]);
     const bad = results.find(r => r.status === "rejected"); if (bad) { next = todo.length; throw bad.reason; }
-    const m = {songs: songs.map(x => ({id: "u:" + x.id, title: x.title, artist: x.artist, start: x.start || 0})), calls: {}, pens: [], nums: {}, extras: [], goals: {}};
+    const m = {songs: songs.map(x => ({id: "u:" + x.id, title: x.title, artist: x.artist, start: x.start || 0, stop: x.stop || 0, fi: x.fade_in || 0, fo: x.fade_out || 0})), calls: {}, pens: [], nums: {}, extras: [], goals: {}};
     const t = (await conn()).transaction("f", "readwrite"), st = t.objectStore("f");
     st.put(m, "meta"); st.put(sig, "index");
     const live = new Set(m.songs.map(x => x.id)); for (const k of have) if (String(k).startsWith("u:") && !live.has(k)) st.delete(k);
@@ -810,7 +888,7 @@ function showCode() {
   const off = locked(), ask = !team || off;
   $("load").hidden = false; $("get").hidden = $("code").hidden = !ask; $("back").hidden = true;
   $("lt").textContent = ask ? BRAND : team.team;
-  $("how").textContent = !team ? "Enter your team code." : off ? "This code is turned off. Get in touch to turn it back on, or enter a new one." : "Your code works. There are no songs set up for this copy yet.";
+  $("how").textContent = !team ? "Enter your team code." : off && team.gone ? "This code doesn't work any more. Enter the new one you were sent." : off ? "This code is turned off. Get in touch to turn it back on, or enter a new one." : "Your code works. There are no songs set up for this copy yet.";
   $("get").textContent = "Unlock";
 }
 async function tryCode(c) {
@@ -827,6 +905,7 @@ async function refresh() {
   if (meta.songs.length && !locked()) $("load").hidden = true; else showLoad();
 }
 $("play").onclick = $("dplay").onclick = e => {
+  alive(true);
   if (cur && cur.paused) return resume();
   if (cur && e.currentTarget.id === "dplay") return pause();
   const s = pick(); if (s) play(s, 3);
@@ -870,9 +949,34 @@ $("back").onclick = () => { $("load").hidden = true; };
 $("awake").onclick = () => { flip("awake", !on("awake")); wake(); };
 if (team && team.app) remote(Object.assign({}, team.app, {refresh: +localStorage.getItem("refresh") || 0}));
 setInterval(() => { if (document.visibilityState === "visible") look(); }, 600000);      // a pushed update lands within 10 minutes
+// ---------- a revoked or turned-off code stops right away ----------
+// While the app is open with signal it asks the site every 20 seconds, and on every tap of Play, Next or a call, whether
+// its code is still good (one tiny read). Revoked, replaced or deleted (404) or turned off: the music stops now and the
+// phone locks. No signal changes nothing: it can't be told, and a rink with no bars never cuts a team off by mistake.
+const ALIVE = 20000;
+let aliveAt = -1e9, aliving = false;
+async function alive(tap) {
+  if (!SERVER || key || !team || team.gone || !team.on || aliving || navigator.onLine === false) return;
+  if (performance.now() - aliveAt < (tap ? 3000 : ALIVE - 500)) return;
+  aliving = true; aliveAt = performance.now();
+  try {
+    const r = await within(fetch("api/alive/" + await codeHash(team.code) + "?d=" + PHONE, {cache: "no-store"}), 5000);
+    if (r.status === 404) cutTeam(true);
+    else if (r.ok && (await r.json()).on === false) cutTeam(false);
+  } catch (e) {}
+  aliving = false;
+}
+function cutTeam(gone) {
+  team.on = false; if (gone) team.gone = true; localStorage.setItem("team", JSON.stringify(team));
+  if (loud()) stopAll(1);                            // a one-second fade, not a slam
+  if (showing) { showing = null; $("mcard").hidden = true; }
+  for (const id of ["list", "pens", "ext", "goal"]) $(id).hidden = true;
+  showLoad();
+}
+setInterval(() => { if (document.visibilityState === "visible") alive(); }, ALIVE);
 $("auto").onclick = () => flip("auto", !on("auto"));
 for (const id of ["awake", "auto"]) if (localStorage.getItem(id) === "false") $(id).setAttribute("aria-checked", "false");
-document.addEventListener("visibilitychange", () => { pulse(); wake(); if (document.visibilityState === "visible") look(); if (ctx && !sick && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { pulse(); wake(); if (document.visibilityState === "visible") { look(); alive(true); } if (ctx && !sick && document.visibilityState === "visible" && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
 document.addEventListener("pointerdown", () => { touched = true; audio(); wake(); if (!nextReady && meta.songs.length) warm(); }, {once: true});
 if ("serviceWorker" in navigator) {
   const had = !!navigator.serviceWorker.controller;
